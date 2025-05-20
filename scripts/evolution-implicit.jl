@@ -1,5 +1,5 @@
 using ProgressMeter
-import FVPMEnonlocalpressure
+import FVADE, FVPMEnonlocalpressure
 using Plots, LaTeXStrings
 using LinearAlgebra
 
@@ -8,22 +8,21 @@ using LinearAlgebra
 
 # ENV["JULIA_DEBUG"] = all
 
-L = 1
+L = 2
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
 h = 2^-2
 limits = [(-L, L), (-L, L)]
 
 println("Meshing")
-mesh = FVPMEnonlocalpressure.UniformMesh(
+mesh = FVADE.UniformMeshADE(
     is_in_Omega=is_in_Omega,
     h=h,
     mesh_limits=limits
 )
 
-
 s = 0.5
 m = 1.5
-problem = FVPMEnonlocalpressure.PMEnonlocalpressureProblem(s,m)
+problem = FVPMEnonlocalpressure.PMEnonlocalpressureProblem(s, m)
 T = 1.0
 
 τ = h^2
@@ -33,15 +32,15 @@ bump(x, x0, r) = max(r^2 - norm(x - x0)^2, 0.0) / r^2
 
 println("size Ih = ", length(mesh.Ih))
 
-ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0, mesh)
+ρ = FVADE.initialize_ρ(ρ0, mesh)
 N = ceil(Int64, T / τ) + 1
 
 zlimit = maximum(ρ)
 println("Solving")
-p = Progress(N) 
+p = Progress(N)
 anim = @animate for n in 1:N
     global ρ
-    FVPMEnonlocalpressure.plot_2d(ρ, mesh)
+    FVADE.plot_2d(ρ, mesh)
     if !isnothing(zlimit)
         zlims!(0, zlimit)
     end
@@ -53,6 +52,10 @@ anim = @animate for n in 1:N
 
     next!(p)
 end
+
+simulation_name = "test"
+plottitle = "test"
+
 mp4(anim, "figures/$simulation_name.mp4")
 
 theplot = FVPMEnonlocalpressure.plot_2d(ρ, mesh)

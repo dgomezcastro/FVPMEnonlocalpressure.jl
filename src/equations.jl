@@ -7,111 +7,85 @@ end
 
 function initialize_matrix!(mesh::UniformMeshADE, problem::PMEnonlocalpressureProblem)
     d = FVADE.dimension(mesh)
+
+    # This code assumes h[1] = ... = h[d]. 
+    # It could easily be generalised, having h inside the Bessel function gives stability issues
+    for k = 2:d
+        if abs(mesh.h[k] - mesh.h[1]) > 1e-10
+            error("This code is written for all hs equal")
+        end
+    end
     Ih, Ihplus = mesh.Ih, mesh.Ihplus
     s = problem.s
-    G(m::Integer, t, h::Real) = exp(-2 * t / h^2) * besseli(abs(m), 2 * t / h^2)
-    G(m::Vector, t, h::Vector) = prod(G(m[k], t, h[k]) for k = 1:d)
-    F(t) = [G(i - j, t, mesh.h) for i in [Ih; Ihplus], j in Ih] / (t^(1 - s) * gamma(s))
+    G(m::Integer, t) = exp(-2 * t) * besseli(abs(m), 2 * t)
+    G(m::Vector, t) = prod(G(m[k], t) for k = 1:d)
+    F(t) = [G(i - j, t) for i in [Ih; Ihplus], j in Ih] / (t^(1 - s) * gamma(s))
     result, _ = quadgk(t -> F(t), 0.0, 100.0)
-    mesh.coefficients = MeshCoefficientPMEnonlocalPressure(result)
+    mesh.coefficients = MeshCoefficientPMEnonlocalPressure(mesh.h[1]^(2 * s) * result)
     return nothing
 end
 
-function ξ(ρ_next::Vector{T}, ρ_prev, problem::PMEnonlocalpressureProblem, mesh::UniformMeshADE) where {T<:Number}
+function ξ(ρ::Vector{T}, mesh::UniformMeshADE) where {T<:Number}
+    return mesh.coefficients.KK * ρ
+end
+
+"""
+L(ρ)[p] = τ * ∑_k (F_{i_p+1/2e_k} - F_{i_p-1/2*e_k})
+"""
+function L(ρ::Vector{T}, problem::PMEnonlocalpressureProblem, mesh::UniformMeshADE, τ) where {T<:Number}
+    ξ_at_ρ = ξ(ρ, mesh)
+
+    dρ = zeros(T, length(mesh.Ih))
+    for p in eachindex(mesh.Ih)
+        for k = 1:FVADE.dimension(mesh)
+            q = mesh.neighbours_plus[p, k] #i_q = i_p + e_k
+            v = -(ξ_at_ρ[q] - ξ_at_ρ[p]) / mesh.h[k]
+            if v ≥ 0
+                # Inside implicit solver this values ρ < 0 is possible
+                Fplus = ρ[p]^(problem.m - 1.) * v
+            elseif q <= length(mesh.Ih)
+                Fplus = ρ[q]^(problem.m - 1.) * v
+            else
+                Fplus = 0.0
+            end
+            q = mesh.neighbours_minus[p, k] #i_q = i_p + e_k
+            v = -(ξ_at_ρ[q] - ξ_at_ρ[p]) / mesh.h[k]
+            if v ≥ 0
+                # Inside implicit solver this values ρ < 0 is possible
+                Fminus = ρ[p]^(problem.m - 1.) * v
+            elseif q <= length(mesh.Ih)
+                Fminus = ρ[q]^(problem.m - 1.) * v
+            else
+                Fminus = 0.0
+            end
+            dρ[p] += -(Fplus - Fminus) / mesh.h[k]
+        end
+    end
+    return τ * dρ
+end
+
+function implicit_problem(ρ_next, ρ_prev, problem::PMEnonlocalpressureProblem, mesh, τ)
+    L_ρ = L(ρ_next, problem, mesh, τ)
+    return ρ_next + L_ρ - ρ_prev
+end
+
+function iterate(ρ_prev, problem::PMEnonlocalpressureProblem, mesh::UniformMeshADE, τ::Number; abs_tol=1e-3, max_iters=100)
+    if isnothing(mesh.Ihplus)
+        generate_Ihplus!(mesh)
+    end
     if isnothing(mesh.coefficients)
         initialize_matrix!(mesh, problem)
     end
 
-    return mesh.coefficients.KK * ρ_next
+    G(ρ) = implicit_problem(ρ, ρ_prev, problem, mesh, τ)
+    ρ_next = FVADE.Newton(G, ρ_prev; abs_tol=abs_tol, max_iters=max_iters)
+    # Newton solve may break positivity and mass conservation
+    ρ_next = max.(ρ_next, 0.0)
+    if sum(ρ_prev) > 0
+        ρ_next = ρ_next / sum(ρ_next) * sum(ρ_prev)
+    end
+    return ρ_next
 end
-
-"""
-v[p,k] = v_{i_p + 1/2 * e_k}    
-"""
-# TODO We must cover the neighbours_plus and neighbours_minus
-# function v(ξ::Vector{T}, mesh::UniformMeshADE) where {T<:Number}
-#     Nh = length(mesh.Ih)
-#     d = dimension(mesh)
-#     v = Matrix{T}(undef, Nh, d)
-#     for p in eachindex(mesh.Ih)
-#         for k = 1:d
-#             if !isnothing(q)
-#                 v[p, k] = -(ξ[q] - ξ[p]) / (mesh.h)
-#             else
-#                 @error "Adjacency matrix not well constructed"
-#             end
-#         end
-#     end
-#     return v
-# end
-
-# """
-# F[p,k] = F_{i_p + 1/2 * e_k}    
-# """
-# function F(ρ::Vector{T}, v, problem, mesh::UniformMeshADE) where {T<:Number}
-#     Nh = length(mesh.Ih)
-#     d = dimension(mesh)
-#     F = Matrix{T}(undef, Nh, d)
-#     mobupwind(a, b) =
-#         max(
-#             a^(problem.m - 1),
-#             0.0
-#         )
-#     for p in eachindex(mesh.Ih)
-#         for k = 1:d
-#             q = mesh.neighbours_plus[p, k] #i_q = i_p + e_k
-#             if isnothing(q)
-#                 F[p, k] = 0.0
-#             elseif v[p, k] ≥ 0
-#                 F[p, k] = mobupwind(ρ[p], ρ[q]) * v[p, k]
-#             elseif v[p, k] < 0
-#                 F[p, k] = mobupwind(ρ[q], ρ[p]) * v[p, k]
-#             end
-#         end
-#     end
-#     return F
-# end
-
-# """
-# L(ρ)[p] = τ * ∑_k (F_{i_p+1/2e_k} - F_{i_p-1/2*e_k})
-# """
-# function L(F::Matrix{T}, mesh::UniformMeshADE, τ) where {T<:Number}
-#     dρ = zeros(T, length(mesh.Ih))
-#     for p in eachindex(mesh.Ih)
-#         for k = 1:dimension(mesh)
-#             dρ[p] += F[p, k] / mesh.h
-#             q_minus = mesh.neighbours_minus[p, k] #i_{q_-} = i_p - e_k
-#             if !(isnothing(q_minus))
-#                 dρ[p] -= F[q_minus, k] / mesh.h
-#             end
-#         end
-#     end
-#     return τ * dρ
-# end
-
-# function implicit_problem(ρ_next, ρ_prev, problem, mesh, τ)
-#     ξ_ρ = ξ(ρ_next, ρ_prev, problem, mesh)
-#     v_ρ = v(ξ_ρ, mesh)
-#     F_ρ = F(ρ_next, v_ρ, problem, mesh)
-#     L_ρ = L(F_ρ, mesh, τ)
-#     return ρ_next + L_ρ - ρ_prev
-# end
-
-# function iterate(ρ_prev, problem::PMEnonlocalpressureProblem, mesh::UniformMeshADE, τ::Number; abs_tol=1e-3, max_iters=100)
-#     G(ρ) = implicit_problem(ρ, ρ_prev, problem, mesh, τ)
-#     ρ_next = Newton(G, ρ_prev; abs_tol=abs_tol, max_iters=max_iters)
-#     # Newton solve may break positivity and mass conservation
-#     ρ_next = max.(ρ_next, 0.0)
-#     if sum(ρ_prev) > 0
-#         ρ_next = ρ_next / sum(ρ_next) * sum(ρ_prev)
-#     end
-#     return ρ_next
-
-#     # f(ρ_next, _) = implicit_problem(ρ_next, ρ, F, problem, mesh, τ)
-#     # prob = NonlinearProblem(f, ρ, [])
-#     # sol = solve(prob, NewtonRaphson(), abstol=1e-3, maxiters=round(Int64, 1e2))
-#     # return sol.u
-# end
 
 # # function iterate_explicit(ρ_prev, problem::ADEProblem, mesh::UniformMeshADEADE, τ::Number)
 # #     ξ_ρ = ξ(ρ_prev, ρ_prev, mesh)

@@ -1,5 +1,3 @@
-using Test
-import FVADE, FVPMEnonlocalpressure
 @testset "Generate Ihplus" begin
     h = 2
     is_in_Omega(x) = (maximum(abs.(x)) < 1.5)
