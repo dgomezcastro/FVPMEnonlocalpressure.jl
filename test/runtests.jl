@@ -2,7 +2,7 @@ using Test
 
 import FVPMEnonlocalpressure
 
-# include("test_mesh.jl")
+include("test_mesh.jl")
 
 # include("test_equations.jl")
 

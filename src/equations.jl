@@ -1,22 +1,22 @@
 using LinearAlgebra
 
-struct MeshCoefficientPMEnonlocalPressure <: ProblemCoefficients 
+struct MeshCoefficientPMEnonlocalPressure <: FVADE.ProblemCoefficients
     KK::Matrix{Float64}
 end
 
-function initialize_matrix!(mesh::UniformMesh, problem::PMEnonlocalpressureProblem)
+function initialize_matrix!(mesh::UniformMeshADE, problem::PMEnonlocalpressureProblem)
     Ih, Ihplus = mesh.Ih, mesh.Ihplus
     d = length(Ih[1])
     s = problem.s
     G(t) = [prod(besseli(a, t) for a in i - j) for i in [Ih; Ihplus], j in Ih]
-    result, _ = quadgk(t -> exp(-2*d*t)*G(2*t) /(t^(1-s)), 1e-3, 100.0)
-    mesh.coefficients = MeshCoefficientPMEnonlocalPressure(mesh.h^(2*s)/gamma(s) * result)
-    return nothing 
+    result, _ = quadgk(t -> exp(-2 * d * t) * G(2 * t) / (t^(1 - s)), 1e-3, 100.0)
+    mesh.coefficients = MeshCoefficientPMEnonlocalPressure(mesh.h^(2 * s) / gamma(s) * result)
+    return nothing
 end
 
-function ξ(ρ_next::Vector{T}, ρ_prev, problem::PMEnonlocalpressureProblem, mesh::UniformMesh) where {T<:Number}
+function ξ(ρ_next::Vector{T}, ρ_prev, problem::PMEnonlocalpressureProblem, mesh::UniformMeshADE) where {T<:Number}
     if isnothing(mesh.coefficients)
-        initialize_matrix!(mesh,problem)
+        initialize_matrix!(mesh, problem)
     end
 
     return mesh.coefficients.KK * ρ_next
@@ -25,7 +25,7 @@ end
 """
 v[p,k] = v_{i_p + 1/2 * e_k}    
 """
-function v(ξ::Vector{T}, mesh::UniformMesh) where {T<:Number}
+function v(ξ::Vector{T}, mesh::UniformMeshADE) where {T<:Number}
     Nh = length(mesh.Ih)
     d = dimension(mesh)
     v = Matrix{T}(undef, Nh, d)
@@ -45,7 +45,7 @@ end
 """
 F[p,k] = F_{i_p + 1/2 * e_k}    
 """
-function F(ρ::Vector{T}, v, problem, mesh::UniformMesh) where {T<:Number}
+function F(ρ::Vector{T}, v, problem, mesh::UniformMeshADE) where {T<:Number}
     Nh = length(mesh.Ih)
     d = dimension(mesh)
     F = Matrix{T}(undef, Nh, d)
@@ -72,7 +72,7 @@ end
 """
 L(ρ)[p] = τ * ∑_k (F_{i_p+1/2e_k} - F_{i_p-1/2*e_k})
 """
-function L(F::Matrix{T}, mesh::UniformMesh, τ) where {T<:Number}
+function L(F::Matrix{T}, mesh::UniformMeshADE, τ) where {T<:Number}
     dρ = zeros(T, length(mesh.Ih))
     for p in eachindex(mesh.Ih)
         for k = 1:dimension(mesh)
@@ -94,7 +94,7 @@ function implicit_problem(ρ_next, ρ_prev, problem, mesh, τ)
     return ρ_next + L_ρ - ρ_prev
 end
 
-function iterate(ρ_prev, problem::PMEnonlocalpressureProblem, mesh::UniformMesh, τ::Number; abs_tol=1e-3, max_iters=100)
+function iterate(ρ_prev, problem::PMEnonlocalpressureProblem, mesh::UniformMeshADE, τ::Number; abs_tol=1e-3, max_iters=100)
     G(ρ) = implicit_problem(ρ, ρ_prev, problem, mesh, τ)
     ρ_next = Newton(G, ρ_prev; abs_tol=abs_tol, max_iters=max_iters)
     # Newton solve may break positivity and mass conservation
@@ -110,7 +110,7 @@ function iterate(ρ_prev, problem::PMEnonlocalpressureProblem, mesh::UniformMesh
     # return sol.u
 end
 
-# function iterate_explicit(ρ_prev, problem::ADEProblem, mesh::UniformMeshADE, τ::Number)
+# function iterate_explicit(ρ_prev, problem::ADEProblem, mesh::UniformMeshADEADE, τ::Number)
 #     ξ_ρ = ξ(ρ_prev, ρ_prev, mesh)
 #     v_ρ = v(ξ_ρ, mesh)
 #     F_ρ = F(ρ_prev, v_ρ, mesh)
@@ -126,6 +126,6 @@ end
 function free_energy(ρ, problem, mesh)
     free_energy = 0.0
     vol = cubevolume(mesh.h)
-    free_energy += 0.5 * vol * dot(ρ, (mesh.KK)[1:length(mesh.Ih),:] * ρ)
+    free_energy += 0.5 * vol * dot(ρ, (mesh.KK)[1:length(mesh.Ih), :] * ρ)
     return free_energy
 end

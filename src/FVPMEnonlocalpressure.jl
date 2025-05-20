@@ -7,11 +7,13 @@ struct PMEnonlocalpressureProblem
     m::Float64
 end
 
-include("mesh.jl")
+import FVADE
+UniformMeshADE = FVADE.UniformMeshADE
+UniformMeshPlotData = FVADE.UniformMeshADEPlotData
+plot_2d = FVADE.plot_2d
 
-include("solver.jl")
+include("mesh.jl")
 include("equations.jl")
 
-include("plot_2d.jl")
 
 end # module FVADE
