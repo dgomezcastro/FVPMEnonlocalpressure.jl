@@ -2,9 +2,23 @@ using LinearAlgebra
 using QuadGK, SpecialFunctions
 import NonlinearSolve as NLS
 
-function ξ(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+function ξ_fft(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     return real.(ifft(problem.invPDL_fft .* fft(ρ)))
 end
+
+function ξ_manual(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+    M = size(problem.in_Omega, 1)
+
+    ξ = zeros(M, M)
+    for i = 1:M, j = 1:M
+        for k = 1:i-1, l = 1:j-1
+            ξ[i, j] += problem.invPDL_matrix[i-k, j-l] * ρ[k, l]
+        end
+    end
+    return ξ
+end
+
+ξ(ρ::Matrix, problem::PMEnonlocalpressure) = ξ_manual(ρ, problem)
 
 """
 vx[i,j] = v_{ i + 1/2, j}    
