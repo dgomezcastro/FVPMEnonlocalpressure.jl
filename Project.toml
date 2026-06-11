@@ -1,10 +1,10 @@
 name = "FVPMEnonlocalpressure"
 uuid = "e4974282-f47c-4920-baad-a3ebf6911431"
-authors = ["David Gomez-Castro <david@gomezcastro.xyz>"]
 version = "0.1.0"
+authors = ["David Gomez-Castro <david@gomezcastro.xyz>"]
 
 [deps]
-FVADE = "5d501bba-b699-476a-a68f-26d2e41c9b5c"
+FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 JLD2 = "033835bb-8acc-5ee8-8aae-3f567f8a3819"
 JuliaFormatter = "98e50ef6-434e-11e9-1051-2b60c6c9e899"
@@ -19,6 +19,7 @@ SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [compat]
+FFTW = "1.10.0"
 ForwardDiff = "1.0.1"
 JLD2 = "0.5.12"
 JuliaFormatter = "2.1.1"

@@ -1,21 +1,22 @@
 using LinearAlgebra
 using QuadGK, SpecialFunctions
+import NonlinearSolve as NLS
 
-function ξ(ρ::Vector{T}, mesh::Mesh) where {T<:Number}
-    return real.(ifft(mesh.invPDL_fft .* fft(ρ)))
+function ξ(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+    return real.(ifft(problem.invPDL_fft .* fft(ρ)))
 end
 
 """
 vx[i,j] = v_{ i + 1/2, j}    
 """
-function v(ξ::Vector{T}, mesh::Mesh) where {T<:Number}
-    M = size(mesh.in_Omega, 1)
-    vx = Matrix{T}(undef, size(mesn.points))
-    vy = Matrix{T}(undef, size(mesn.points))
+function v(ξ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+    M = size(problem.in_Omega, 1)
+    vx = zeros(T, M - 1, M - 1)
+    vy = zeros(T, M - 1, M - 1)
     for i = 1:M-1, j = 1:M-1
-        if mesh.next_to_Omega[i, j]
-            vx[i, j] = -(ξ[i+1, j] - ξ[i-1, j]) / mesh.h
-            vy[i, j] = -(ξ[i, j+1] - ξ[i, j-1]) / mesh.h
+        if problem.next_to_Omega[i, j]
+            vx[i, j] = -(ξ[i+1, j] - ξ[i, j]) / problem.h
+            vy[i, j] = -(ξ[i, j+1] - ξ[i, j]) / problem.h
         end
     end
     return vx, vy
@@ -23,17 +24,18 @@ end
 
 """
 Fx[i,j] = F_{i+1/2, j}
+Fy[i,j] = F_{i, j+1/2}
 """
-function F(ρ::Vector{T}, mesh::Mesh) where {T<:Number}
-    ξ_at_ρ = ξ(ρ, mesh)
-    vx, vy = v(ξ_at_ρ, mesh)
-    M = size(mesh.in_Omega, 1)
-    Fx = zeros(T, M)
-    Fy = zeros(T, M)
+function F(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+    ξ_at_ρ = ξ(ρ, problem)
+    vx, vy = v(ξ_at_ρ, problem)
+    M = size(problem.in_Omega, 1)
+    Fx = zeros(T, M - 1, M - 1)
+    Fy = zeros(T, M - 1, M - 1)
     for i = 1:M-1, j = 1:M-1
-        if mesh.next_to_Omega[i, j]
-            Fx[i, j] = max(vx[i, j], 0) * mesh.h * ρ[i, j] + min(vx[i, j], 0) * mesh.h * ρ[i+1, j]
-            Fy[i, j] = max(vy[i, j], 0) * mesh.h * ρ[i, j] + min(vy[i, j], 0) * mesh.h * ρ[i, j+1]
+        if problem.next_to_Omega[i, j]
+            Fx[i, j] = max(vx[i, j], 0) * problem.h * ρ[i, j] + min(vx[i, j], 0) * problem.h * ρ[i+1, j]
+            Fy[i, j] = max(vy[i, j], 0) * problem.h * ρ[i, j] + min(vy[i, j], 0) * problem.h * ρ[i, j+1]
         end
     end
     return Fx, Fy
@@ -42,31 +44,36 @@ end
 """
 L(ρ)[p] = τ * ∑_k (F_{i_p+1/2e_k} - F_{i_p-1/2*e_k})
 """
-function L(ρ::Vector{T}, problem::PMEnonlocalpressureProblem, mesh::UniformMeshADE, τ) where {T<:Number}
-    Fx, Fy = F(ρ, mesh)
+function L(ρ::Matrix{T}, problem::PMEnonlocalpressure, τ) where {T<:Number}
+    Fx, Fy = F(ρ, problem)
 
-    dρ = zeros(T, size(Fx))
-    for i in 1:size(mesh.points, 1)-1, j in 1:size(mesh.points, 2)-1
-        if is_in_Omega[i, j]
-            dρ[i, j] = (Fx[i+1, j] - Fx[i, j]) + (Fy[i, j+1] - Fy[i, j])
+    M = size(problem.in_Omega, 1)
+    dρ = zeros(T, M, M)
+    for i in 1:M, j = 1:M
+        if problem.in_Omega[i, j]
+            dρ[i, j] = (Fx[i, j] - Fx[i-1, j]) + (Fy[i, j] - Fy[i, j-1])
         end
     end
     return τ * dρ
 end
 
-function implicit_problem(ρ_next, ρ_prev, problem::PMEnonlocalpressureProblem, mesh, τ)
-    L_ρ = L(ρ_next, problem, mesh, τ)
+function implicit_problem(ρ_next, ρ_prev, problem::PMEnonlocalpressure, τ)
+    L_ρ = L(ρ_next, problem, τ)
     return ρ_next + L_ρ - ρ_prev
 end
 
-function iterate(ρ_prev, problem::PMEnonlocalpressureProblem, mesh::Mesh, τ::Number; abs_tol=1e-3, max_iters=100)
+to_matrix(u, M) = reshape(u, M, M)
+to_vector(ρ, M) = reshape(ρ, M * M, 1)
+function iterate(ρ_prev, problem::PMEnonlocalpressure, τ::Number; abs_tol=1e-3, max_iters=100)
+    M = size(problem.in_Omega, 1)
+    f(u, p) = to_vector(implicit_problem(to_matrix(u, M), ρ_prev, problem, τ), M)
 
-    G(ρ) = implicit_problem(ρ, ρ_prev, problem, mesh, τ)
-    ρ_next = FVADE.Newton(G, ρ_prev; abs_tol=abs_tol, max_iters=max_iters)
-    # Newton solve may break positivity and mass conservation
-    ρ_next = max.(ρ_next, 0.0)
-    if sum(ρ_prev) > 0
-        ρ_next = ρ_next / sum(ρ_next) * sum(ρ_prev)
-    end
+    u0 = to_vector(ρ_prev, M)
+    p = []
+    prob = NLS.NonlinearProblem(f, u0, p)
+    u_next = NLS.solve(prob, NLS.Broyden(); abstol=abs_tol).u # Solve using a quasi-Newton method
+
+    # Solver may break non-negativity
+    ρ_next = max.(to_matrix(u_next, M), 0.0)
     return ρ_next
 end

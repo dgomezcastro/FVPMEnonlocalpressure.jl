@@ -1,47 +1,66 @@
-import FVADE
-
-import FEMFractionalQuadrature
+using FFTW
 
 """ 
 This mesh will contain all the points to consider
 """
-struct Mesh
+struct PMEnonlocalpressure
+    s::Float64
+    m::Float64
     h::Float64
     in_Omega::Matrix{Bool}
     next_to_Omega::Matrix{Bool}
-    invPDL_fft::Matrix{Float64}
+    invPDL_fft::Matrix{Complex}
 end
 
 """
 Returns a matrix KK whose entries are KK_{i1,i2} = omega_{i1, i2}^{(h)}. 
 """
 function PDFLinversematrix(s::Float64, M::Integer, h::Float64)::Matrix{Float64}
+    K = div(M - 1, 2)
     G(m::Integer, t) = exp(-2 * t) * besseli(abs(m), 2 * t)
-    G(m::Vector, t) = prod(G(m[k], t) for k = 1:d)
-    F(t) = [G([i1, i2], t) for i1 = -M:M, i2 = -M:M] / (t^(1 - s) * gamma(s))
+    G(m::Vector, t) = G(m[1], t) * G(m[2], t)
+    F(t) = [G([i1, i2], t) for i1 = -K:K, i2 = -K:K] / (t^(1 - s) * gamma(s))
     result, _ = quadgk(t -> F(t), 0.0, 100.0)
     return h^(2 * s) * result
 end
 
-point(i, j, mesh::Mesh) = mesh.h * [i - size(mesh.in_Omega, 1) ÷ 2, j - size(mesh.in_Omega, 2) ÷ 2]
+function point(i::Integer, j::Integer, h::Float64, M::Integer)
+    K = div(M - 1, 2)
+    return h * [i - K, j - K]
+end
 
 """
     N large enough that the points mesh.points[i1, i2] for i1, i2 in -N:N contain all the points in Ω. rho will be zero outside of Omega.
 
     returns a tuple (mesh, rho) where mesh is a Mesh struct and rho is a matrix of the same size as mesh.in_Omega containing the initial condition values.
 """
-function initialize(N, h, is_in_Omega::Function)::Tuple{Mesh,Matrix{Float64}}
-    M = 2 * N + 2 # To avoid wrap around effects
+function initialize_problem(; m, s, N, h, is_in_Omega::Function)::PMEnonlocalpressure
+    M = 4 * N + 1 # To avoid wrap around effects
+    in_Omega = zeros(Bool, M, M)
+    for i in 1:M, j in 1:M
+        p = point(i, j, h, M)
+        in_Omega[i, j] = is_in_Omega(p)
+    end
+    is_next_to_Omega(i, j) = in_Omega[i, j] ||
+                             (i > 1 && in_Omega[i-1, j]) ||
+                             (i < size(in_Omega, 1) && in_Omega[i+1, j]) ||
+                             (j > 1 && in_Omega[i, j-1]) ||
+                             (j < size(in_Omega, 2) && in_Omega[i, j+1])
+    next_to_Omega = [is_next_to_Omega(i, j) for i = 1:M, j = 1:M]
+    invPDL_fft = fft(PDFLinversematrix(s, M, h))
+    return PMEnonlocalpressure(s, m, h, in_Omega, next_to_Omega, invPDL_fft)
+end
+
+function initialize_ρ(; problem::PMEnonlocalpressure, ρ0::Function)::Matrix{Float64}
+    M = size(problem.in_Omega, 1)
     ρ = zeros(M, M)
-    in_Omega = zeros(Bool, size(points, 1), size(points, 2))
-    for i in 1:(2*M+1), j in 1:(2*M+1)
-        point = point(i, j, mesh)
-        in_Omega[i, j] = is_in_Omega(point)
-        if mesh.in_Omega[i, j]
-            ρ[i, j] = ρ0(point)
+
+    for i in 1:M, j = 1:M
+        p = point(i, j, problem.h, M)
+        if problem.in_Omega[i, j]
+            ρ[i, j] = ρ0(p)
         end
     end
-    next_to_Omega = [in_Omega[i, j] || (i > 1 && in_Omega[i-1, j]) || (i < size(in_Omega, 1) && in_Omega[i+1, j]) || (j > 1 && in_Omega[i, j-1]) || (j < size(in_Omega, 2) && in_Omega[i, j+1]) for i = 1:size(in_Omega, 1), j = 1:size(in_Omega, 2)]
-    invPDL_fft = fft(PDFLinversematrix(s, M, h))
-    return Mesh(h, points, in_Omega, next_to_Omega, invPDL_fft), ρ
+
+    return ρ
 end

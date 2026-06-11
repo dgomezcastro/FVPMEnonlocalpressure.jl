@@ -1,5 +1,5 @@
+import FVPMEnonlocalpressure
 using ProgressMeter
-import FVADE, FVPMEnonlocalpressure
 using Plots, LaTeXStrings
 using LinearAlgebra
 
@@ -8,46 +8,41 @@ using LinearAlgebra
 
 # ENV["JULIA_DEBUG"] = all
 
-L = 2
+L = 1.0
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
-h = 2^-2
-limits = [(-L, L), (-L, L)]
+N = 2^2
+h = 1 / N
 
-println("Meshing")
-mesh = FVADE.UniformMeshADE(
-    is_in_Omega=is_in_Omega,
-    h=h,
-    mesh_limits=limits
-)
+ρ0 = x -> max((L / 2)^2 - x[1]^2 - x[2]^2, 0.0)
+
 
 s = 0.5
 m = 1.5
-problem = FVPMEnonlocalpressure.PMEnonlocalpressureProblem(s, m)
-T = 1.0
+problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
+ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
+
+# bump(x, x0, r) = max(r^2 - norm(x - x0)^2, 0.0) / r^2
+# ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
 
 τ = h^2
-
-bump(x, x0, r) = max(r^2 - norm(x - x0)^2, 0.0) / r^2
-ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
-
-println("size Ih = ", length(mesh.Ih))
-
-ρ = FVADE.initialize_ρ(ρ0, mesh)
+T = 10.0
 N = ceil(Int64, T / τ) + 1
 
-zlimit = maximum(ρ)
 println("Solving")
 p = Progress(N)
+
+M = size(problem.in_Omega, 1)
+xs = [FVPMEnonlocalpressure.point(i, 1, problem.h, M)[1] for i = 1:M]
+ys = xs
+
 anim = @animate for n in 1:N
     global ρ
-    FVADE.plot_2d(ρ, mesh)
-    if !isnothing(zlimit)
-        zlims!(0, zlimit)
-    end
+    plot()
+    surface(xs, ys, ρ')
     title!("t=$(round((n-1)*τ,digits=3))")
 
     ρ = FVPMEnonlocalpressure.iterate(
-        ρ, problem, mesh, τ; abs_tol=1e-8, max_iters=20
+        ρ, problem, τ; abs_tol=1e-8, max_iters=20
     )
 
     next!(p)
@@ -58,9 +53,9 @@ plottitle = "test"
 
 mp4(anim, "figures/$simulation_name.mp4")
 
-theplot = FVPMEnonlocalpressure.plot_2d(ρ, mesh)
-title!(plottitle * latexstring("t=$T"))
-if !isnothing(zlimit)
-    zlims!(0, zlimit)
-end
-savefig("figures/$simulation_name.pdf")
+# theplot = FVPMEnonlocalpressure.plot_2d(ρ, mesh)
+# title!(plottitle * latexstring("t=$T"))
+# if !isnothing(zlimit)
+#     zlims!(0, zlimit)
+# end
+# savefig("figures/$simulation_name.pdf")
