@@ -10,14 +10,14 @@ using LinearAlgebra
 
 L = 1.0
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
-N = 2^4
+N = 2^3
 h = 1 / N
 
-# ρ0 = x -> max((L / 2)^2 - x[1]^2 - x[2]^2, 0.0)
+# ρ0 = x -> max(0.75^2 - x[1]^2 - x[2]^2, 0.0)
 ρ0 = x -> 1.0
 
 s = 0.5
-m = 1.5
+m = 4.0
 problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
 ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
 
@@ -25,7 +25,7 @@ problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Ome
 # ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
 
 τ = h^(2 * s)
-T = 1.0
+T = 5.0
 N = ceil(Int64, T / τ) + 1
 
 println("Solving")
@@ -43,8 +43,8 @@ anim = @animate for n in 1:N
     p2 = surface(xs, ys, ξ', zlabel="ξ")
     plot(p1, p2, layout=(1, 2), plot_title="t=$(round((n-1)*τ,digits=3))")
 
-    ρ = FVPMEnonlocalpressure.iterate(
-        ρ, problem, τ; abs_tol=1e-8, max_iters=20
+    ρ = FVPMEnonlocalpressure.iterate_explicit(
+        ρ, problem, τ; abs_tol=1e-10
     )
 
     next!(p)

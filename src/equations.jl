@@ -3,22 +3,25 @@ using QuadGK, SpecialFunctions
 import NonlinearSolve as NLS
 
 function ξ_fft(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
-    return real.(ifft(problem.invPDL_fft .* fft(ρ)))
+    M = size(ρ, 1)
+    conv = real.(ifft(problem.invPDL_fft .* fft(ρ)))
+    return circshift(conv, (div(M, 2), div(M, 2)))
 end
 
-function ξ_manual(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
-    M = size(problem.in_Omega, 1)
+# function ξ_manual(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+#     M = size(problem.in_Omega, 1)
 
-    ξ = zeros(M, M)
-    for i = 1:M, j = 1:M
-        for k = 1:i-1, l = 1:j-1
-            ξ[i, j] += problem.invPDL_matrix[i-k, j-l] * ρ[k, l]
-        end
-    end
-    return ξ
-end
+#     ξ = zeros(M, M)
+#     for i = 1:M, j = 1:M
+#         for k = 1:M, l = 1:M
+#             ξ[i, j] += problem.invPDL_matrix[mod(i - k, M)+1, mod(j - l, M)+1] * ρ[k, l]
+#         end
+#     end
+#     return ξ
+# end
 
-ξ(ρ::Matrix, problem::PMEnonlocalpressure) = ξ_manual(ρ, problem)
+# ξ(ρ::Matrix, problem::PMEnonlocalpressure) = ξ_manual(ρ, problem)
+ξ(ρ::Matrix, problem::PMEnonlocalpressure) = ξ_fft(ρ, problem)
 
 """
 vx[i,j] = v_{ i + 1/2, j}    
@@ -48,8 +51,8 @@ function F(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     Fy = zeros(T, M - 1, M - 1)
     for i = 1:M-1, j = 1:M-1
         if problem.next_to_Omega[i, j]
-            Fx[i, j] = max(vx[i, j], 0) * problem.h * ρ[i, j] + min(vx[i, j], 0) * problem.h * ρ[i+1, j]
-            Fy[i, j] = max(vy[i, j], 0) * problem.h * ρ[i, j] + min(vy[i, j], 0) * problem.h * ρ[i, j+1]
+            Fx[i, j] = max(vx[i, j], 0) * ρ[i, j]^problem.m + min(vx[i, j], 0) * ρ[i+1, j]^problem.m
+            Fy[i, j] = max(vy[i, j], 0) * ρ[i, j]^problem.m + min(vy[i, j], 0) * ρ[i, j+1]^problem.m
         end
     end
     return Fx, Fy
@@ -58,7 +61,7 @@ end
 """
 L(ρ)[p] = τ * ∑_k (F_{i_p+1/2e_k} - F_{i_p-1/2*e_k})
 """
-function L(ρ::Matrix{T}, problem::PMEnonlocalpressure, τ) where {T<:Number}
+function L(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     Fx, Fy = F(ρ, problem)
 
     M = size(problem.in_Omega, 1)
@@ -68,12 +71,12 @@ function L(ρ::Matrix{T}, problem::PMEnonlocalpressure, τ) where {T<:Number}
             dρ[i, j] = (Fx[i, j] - Fx[i-1, j]) + (Fy[i, j] - Fy[i, j-1])
         end
     end
-    return τ * dρ
+    return dρ
 end
 
 function implicit_problem(ρ_next, ρ_prev, problem::PMEnonlocalpressure, τ)
-    L_ρ = L(ρ_next, problem, τ)
-    return ρ_next + L_ρ - ρ_prev
+    L_ρ = L(ρ_next, problem)
+    return ρ_next + τ * L_ρ - ρ_prev
 end
 
 to_matrix(u, M) = reshape(u, M, M)
@@ -88,6 +91,12 @@ function iterate(ρ_prev, problem::PMEnonlocalpressure, τ::Number; abs_tol=1e-3
     u_next = NLS.solve(prob, NLS.Broyden(); abstol=abs_tol).u # Solve using a quasi-Newton method
 
     # Solver may break non-negativity
-    ρ_next = max.(to_matrix(u_next, M), 0.0)
+    # ρ_next = max.(to_matrix(u_next, M), 0.0)
+    ρ_next = to_matrix(u_next, M)
+    return ρ_next
+end
+
+function iterate_explicit(ρ_prev, problem::PMEnonlocalpressure, τ::Number; abs_tol=1e-3, max_iters=100)
+    ρ_next = ρ_prev - τ * L(ρ_prev, problem)
     return ρ_next
 end

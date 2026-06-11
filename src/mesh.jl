@@ -36,7 +36,7 @@ end
     returns a tuple (mesh, rho) where mesh is a Mesh struct and rho is a matrix of the same size as mesh.in_Omega containing the initial condition values.
 """
 function initialize_problem(; m, s, N, h, is_in_Omega::Function)::PMEnonlocalpressure
-    M = 4 * N + 1 # To avoid wrap around effects
+    M = 5 * N + 1 # To avoid wrap around effects
     in_Omega = zeros(Bool, M, M)
     for i in 1:M, j in 1:M
         p = point(i, j, h, M)
