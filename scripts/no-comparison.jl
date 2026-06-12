@@ -43,7 +43,7 @@ anim = @animate for n in 1:N
     plot()
     timetitle = @sprintf("t= %.3f", (n - 1) * τ)
     p1 = surface(xs, ys, ρ', zlabel="ρ₁ - ρ₂", title="$plottitle \n $timetitle")
-    p2 = plot(xs, ρ[:, div(M, 2)], title="Cross-section at y=0", xlabel="x", ylabel="ρ₁ - ρ₂")
+    p2 = plot(xs, ρ[:, div(M, 2)], xlabel="x", ylabel="(ρ₁ - ρ₂)(t,x,0)")
     plot(p1, p2, layout=(1, 2))
 
     ρ1 = iterate(ρ1)
