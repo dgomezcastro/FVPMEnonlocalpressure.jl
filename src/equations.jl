@@ -5,7 +5,7 @@ import NonlinearSolve as NLS
 function ξ_fft(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     M = size(ρ, 1)
     conv = real.(ifft(problem.invPDL_fft .* fft(ρ)))
-    return circshift(conv, (div(M, 2), div(M, 2)))
+    return circshift(conv, (div(M, 2) + 1, div(M, 2) + 1))
 end
 
 # function ξ_manual(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
@@ -51,8 +51,8 @@ function F(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     Fy = zeros(T, M - 1, M - 1)
     for i = 1:M-1, j = 1:M-1
         if problem.next_to_Omega[i, j]
-            Fx[i, j] = max(vx[i, j], 0) * ρ[i, j]^problem.m + min(vx[i, j], 0) * ρ[i+1, j]^problem.m
-            Fy[i, j] = max(vy[i, j], 0) * ρ[i, j]^problem.m + min(vy[i, j], 0) * ρ[i, j+1]^problem.m
+            Fx[i, j] = max(vx[i, j], 0) * ρ[i, j]^(problem.m - 1) + min(vx[i, j], 0) * ρ[i+1, j]^(problem.m - 1)
+            Fy[i, j] = max(vy[i, j], 0) * ρ[i, j]^(problem.m - 1) + min(vy[i, j], 0) * ρ[i, j+1]^(problem.m - 1)
         end
     end
     return Fx, Fy
@@ -96,7 +96,7 @@ function iterate(ρ_prev, problem::PMEnonlocalpressure, τ::Number; abs_tol=1e-3
     return ρ_next
 end
 
-function iterate_explicit(ρ_prev, problem::PMEnonlocalpressure, τ::Number; abs_tol=1e-3, max_iters=100)
+function iterate_explicit(ρ_prev, problem::PMEnonlocalpressure, τ::Number)
     ρ_next = ρ_prev - τ * L(ρ_prev, problem)
     return ρ_next
 end
