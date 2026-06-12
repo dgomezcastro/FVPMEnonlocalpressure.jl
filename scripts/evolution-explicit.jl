@@ -35,6 +35,7 @@ ys = xs
 ### Explicit solver
 simulation_name = "explicit"
 plottitle = "Explicit with h = $h, τ = h, s = $s, m = $m"
+
 iterate(ρ) = FVPMEnonlocalpressure.iterate_explicit(ρ, problem, τ)
 
 anim = @animate for n in 1:N

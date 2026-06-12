@@ -23,7 +23,7 @@ problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Ome
 # ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
 
 τ = h^(2 * s)
-T = 5.0
+T = 50.0
 N = ceil(Int64, T / τ) + 1
 
 println("Solving")
@@ -35,14 +35,13 @@ ys = xs
 
 simulation_name = "no-comparison"
 plottitle = "Implicit with h = $h, τ = h^(2s), s = $s, m = $m"
-iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
 anim = @animate for n in 1:N
     global ρ1, ρ2
-    ρ = ρ2 - ρ1
+    ρ = ρ1 - ρ2
     plot()
     timetitle = @sprintf("t= %.3f", (n - 1) * τ)
-    p1 = surface(xs, ys, ρ', zlabel="ρ₂ - ρ₁", title="$plottitle \n $timetitle")
+    p1 = surface(xs, ys, ρ', zlabel="ρ₁ - ρ₂", title="$plottitle \n $timetitle")
 
     ρ1 = iterate(ρ1)
     ρ2 = iterate(ρ2)

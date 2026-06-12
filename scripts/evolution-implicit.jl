@@ -32,6 +32,7 @@ ys = xs
 
 simulation_name = "implicit"
 plottitle = "Implicit with h = $h, τ = h^(2s), s = $s, m = $m"
+
 iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
 anim = @animate for n in 1:N
