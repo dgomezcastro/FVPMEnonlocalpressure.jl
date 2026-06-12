@@ -35,6 +35,7 @@ ys = xs
 
 simulation_name = "no-comparison"
 plottitle = "Implicit with h = $h, τ = h^(2s), s = $s, m = $m"
+iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
 anim = @animate for n in 1:N
     global ρ1, ρ2
@@ -42,6 +43,8 @@ anim = @animate for n in 1:N
     plot()
     timetitle = @sprintf("t= %.3f", (n - 1) * τ)
     p1 = surface(xs, ys, ρ', zlabel="ρ₁ - ρ₂", title="$plottitle \n $timetitle")
+    p2 = plot(xs, ρ[:, div(M, 2)], title="Cross-section at y=0", xlabel="x", ylabel="ρ₁ - ρ₂")
+    plot(p1, p2, layout=(1, 2))
 
     ρ1 = iterate(ρ1)
     ρ2 = iterate(ρ2)

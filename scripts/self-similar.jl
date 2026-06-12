@@ -12,14 +12,11 @@ t0 = 1.0
 sss = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s, m, 2, R=3.0)
 ρ0 = x -> sss(x, t0)
 
-problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
-ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
-
 
 h = 2^-2
 N = ceil(Int64, L / h)
-
-
+problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
+ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
 
 τ = h
 T = 10.0
@@ -37,18 +34,19 @@ Xs = [FVPMEnonlocalpressure.point(i, j, problem.h, M) for i = 1:M, j = 1:M]
 
 simulation_name = "sss"
 plottitle = "Self-similar Solution with h = $h, s = $s, m = $m"
+iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
 anim = @animate for n in 1:N
     ρ = sss.(Xs, t0 + (n - 1) * τ)
     plot()
     timetitle = @sprintf("t= %.3f", (n - 1) * τ)
-    p1 = surface(xs, ys, ρ', zlabel="SSS", title="$plottitle \n $timetitle", zlims=(0.0, 1.0))
+    p1 = surface(xs, ys, ρ', zlabel="ρ", title="$plottitle \n $timetitle", zlims=(0.0, 1.0))
+
+    p2 = plot(xs, ρ[:, div(M, 2)], title="Cross-section at y=0", xlabel="x", ylabel="ρ", ylims=(0.0, 1.0))
+
+    plot(p1, p2, layout=(1, 2))
 
     next!(p)
 end
 
 mp4(anim, "figures/$simulation_name.mp4")
-
-
-
-@show errs
