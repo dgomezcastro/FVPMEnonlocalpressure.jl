@@ -2,5 +2,6 @@
     "editor.formatOnSave": true,
     "[julia]": {
         "editor.defaultFormatter": "julialang.language-julia"
-    }
+    },
+    "julia.environmentPath": "/home/david/Github/FVPMEnonlocalpressure.jl"
 }
