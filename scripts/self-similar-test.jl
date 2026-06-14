@@ -19,7 +19,7 @@ problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Ome
 ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
 
 τ = h^(2 * s)
-T = 10.0
+T = 15.0
 N = ceil(Int64, T / τ) + 1
 
 @show h^2 * sum(ρ)
@@ -39,12 +39,13 @@ iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 anim = @animate for n in 1:N
     global ρ
     ρsss = sss.(Xs, t0 + (n - 1) * τ)
-    plot()
-    timetitle = @sprintf("t= %.3f", (n - 1) * τ)
 
+    timetitle = @sprintf("t= %.3f", (n - 1) * τ)
     plot(title="$plottitle \n $timetitle", xlabel="x", ylabel="ρ(t,x,0)", ylims=(0.0, 1.0))
     plot!(xs, ρsss[:, div(M, 2)], label="SSS")
     plot!(xs, ρ[:, div(M, 2)], label="Numerical solution")
+    plot!([-L, -L], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
+    plot!([L, L], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
 
     ρ = iterate(ρ)
     next!(p)
