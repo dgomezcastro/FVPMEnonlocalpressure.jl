@@ -34,6 +34,8 @@ end
 """
     N large enough that the points h*[-N,N]^2 ⊃ Ω. rho will be zero outside of Omega.
 
+    It is preferable to have N a power of 2 for FFT efficiency. Use N = 2^ceil(Int64, log2(L / h)) where L is the size of the domain.
+
     returns a tuple (mesh, rho) where mesh is a Mesh struct and rho is a matrix of the same size as mesh.in_Omega containing the initial condition values.
 """
 function initialize_problem(; m, s, N, h, is_in_Omega::Function)::PMEnonlocalpressure
