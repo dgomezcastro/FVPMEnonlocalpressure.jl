@@ -18,11 +18,12 @@ Returns a matrix KK whose entries are KK_{i1,i2} = omega_{i1, i2}^{(h)}.
 """
 function PDFLinversematrix(s::Float64, M::Integer, h::Float64)::Matrix{Float64}
     K = div(M, 2)
-    G(m::Integer, t) = besselix(abs(m), 2 * t) # = exp(-2 * t) * besseli(abs(m), 2 * t)
-    G(m::Vector, t) = G(m[1], t) * G(m[2], t)
-    F(t) = [G([i1, i2], t) for i1 = -K+1:K, i2 = -K+1:K] / (t^(1 - s) * gamma(s)) # Use the symmetry to construct
-    result, _ = quadgk(t -> F(t), 0.0, 10^8)
-    return h^(2 * s) * result
+    G(m::Integer, t) = besselix(m, 2 * t) # = exp(-2 * t) * besseli(m, 2 * t), m ≥ 0
+    # G(±m₁, ±m₂, t) = G(m₁, m₂, t): only (K+1)² unique entries needed
+    F(t) = [G(i1, t) * G(i2, t) for i1 = 0:K, i2 = 0:K] / (t^(1 - s) * gamma(s))
+    unique_vals, _ = quadgk(t -> F(t), 0.0, 10^8)
+    # Fill full M×M matrix by symmetry: KK[i1,i2] = unique_vals[|i1|+1, |i2|+1]
+    return h^(2 * s) * [unique_vals[abs(i1)+1, abs(i2)+1] for i1 = -K+1:K, i2 = -K+1:K]
 end
 
 function point(i::Integer, j::Integer, h::Float64, M::Integer)
