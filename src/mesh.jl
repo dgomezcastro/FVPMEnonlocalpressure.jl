@@ -9,7 +9,7 @@ struct PMEnonlocalpressure
     h::Float64
     in_Omega::Matrix{Bool}
     next_to_Omega::Matrix{Bool}
-    invPDL_matrix::Matrix{Float64}
+    # invPDL_matrix::Matrix{Float64}
     invPDL_fft::Matrix{Complex}
 end
 
@@ -50,7 +50,7 @@ function initialize_problem(; m, s, N, h, is_in_Omega::Function)::PMEnonlocalpre
     next_to_Omega = [is_next_to_Omega(i, j) for i = 1:M, j = 1:M]
     invPDL = PDFLinversematrix(s, M, h)
     invPDL_fft = fft(invPDL)
-    return PMEnonlocalpressure(s, m, h, in_Omega, next_to_Omega, invPDL, invPDL_fft)
+    return PMEnonlocalpressure(s, m, h, in_Omega, next_to_Omega, invPDL_fft)
 end
 
 function initialize_ρ(; problem::PMEnonlocalpressure, ρ0::Function)::Matrix{Float64}
