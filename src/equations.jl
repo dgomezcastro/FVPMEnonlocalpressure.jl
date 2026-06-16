@@ -56,7 +56,7 @@ function L(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
           (Fx[i, j] - Fx[i-1, j]) + (Fy[i, j] - Fy[i, j-1]) :
           zero(T)
           for i = 1:M, j = 1:M]
-    return dρ
+    return dρ / problem.h
 end
 
 function implicit_problem(ρ_next, ρ_prev, problem::PMEnonlocalpressure, τ)
