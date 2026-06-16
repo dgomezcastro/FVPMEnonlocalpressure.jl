@@ -19,6 +19,7 @@ errs = zeros(length(hs))
 
 β = max(1, 2 * (1 - s))
 τ = 0.1 * minimum(hs)^(β)
+@show τ
 
 for (i, h) in enumerate(hs)
     N = 2^ceil(Int64, log2(L / h))
