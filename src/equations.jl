@@ -14,15 +14,10 @@ end
 vx[i,j] = v_{ i + 1/2, j}    
 """
 function v(ξ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
-    M = size(problem.in_Omega, 1)
-    vx = [problem.next_to_Omega[i, j] ?
-          -(ξ[i+1, j] - ξ[i, j]) / problem.h :
-          zero(T)
-          for i = 1:M-1, j = 1:M-1]
-    vy = [problem.next_to_Omega[i, j] ?
-          -(ξ[i, j+1] - ξ[i, j]) / problem.h :
-          zero(T)
-          for i = 1:M-1, j = 1:M-1]
+    M = size(ξ, 1)
+    vx = -(ξ[2:M, 1:M-1] - ξ[1:M-1, 1:M-1]) / problem.h
+    vy = -(ξ[1:M-1, 2:M] - ξ[1:M-1, 1:M-1]) / problem.h
+
     return vx, vy
 end
 
@@ -34,14 +29,9 @@ function F(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     ξ_at_ρ = ξ(ρ, problem)
     vx, vy = v(ξ_at_ρ, problem)
     M = size(problem.in_Omega, 1)
-    Fx = [problem.next_to_Omega[i, j] ?
-          max(vx[i, j], 0) * ρ[i, j]^(problem.m - 1) + min(vx[i, j], 0) * ρ[i+1, j]^(problem.m - 1) :
-          zero(T)
-          for i = 1:M-1, j = 1:M-1]
-    Fy = [problem.next_to_Omega[i, j] ?
-          max(vy[i, j], 0) * ρ[i, j]^(problem.m - 1) + min(vy[i, j], 0) * ρ[i, j+1]^(problem.m - 1) :
-          zero(T)
-          for i = 1:M-1, j = 1:M-1]
+    mob = ρ .^ (problem.m - 1)
+    Fx = max.(vx, 0) .* mob[1:M-1, 1:M-1] .+ min.(vx, 0) .* mob[2:M, 1:M-1]
+    Fy = max.(vy, 0) .* mob[1:M-1, 1:M-1] .+ min.(vy, 0) .* mob[1:M-1, 2:M]
     return Fx, Fy
 end
 
@@ -52,16 +42,17 @@ function L(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     Fx, Fy = F(ρ, problem)
 
     M = size(problem.in_Omega, 1)
-    dρ = [problem.in_Omega[i, j] ?
-          (Fx[i, j] - Fx[i-1, j]) + (Fy[i, j] - Fy[i, j-1]) :
-          zero(T)
-          for i = 1:M, j = 1:M]
+    dFx = diff(Fx, dims=1) # (M-2) x (M-1)
+    dFy = diff(Fy, dims=2) # (M-1) x (M-2)
+
+    dρ = zeros(T, M, M)
+    dρ[2:M-1, 2:M-1] .= problem.in_Omega[2:M-1, 2:M-1] .* (dFx[:, 2:M-1] .+ dFy[2:M-1, :])
     return dρ / problem.h
 end
 
 function implicit_problem(ρ_next, ρ_prev, problem::PMEnonlocalpressure, τ)
     L_ρ = L(ρ_next, problem)
-    return ρ_next + τ * L_ρ - ρ_prev
+    return (ρ_next - ρ_prev) / τ + L_ρ
 end
 
 to_matrix(u, M) = reshape(u, M, M)
