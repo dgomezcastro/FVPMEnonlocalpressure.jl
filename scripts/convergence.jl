@@ -2,20 +2,23 @@ import FVPMEnonlocalpressure
 using ProgressMeter
 using Plots, LaTeXStrings, Printf
 using LinearAlgebra
+using Base.Threads
 
-L = 5.0
+L = 2.5
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
 s = 0.5
 m = 2.0
 T = 1.0
 
 t0 = 1.0
-sss = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s, m, 2, R=3.0)
+sss = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s=s, d=2, R=1.0)
 ρ0 = x -> sss(x, t0)
 
-
-hs = [2^-1, 2^-2, 2^-3]
+hs = L * [2^-2, 2^-3, 2^-4, 2^-5]
 errs = zeros(length(hs))
+
+β = max(1, 2 * (1 - s))
+τ = 0.1 * minimum(hs)^(β)
 
 for (i, h) in enumerate(hs)
     N = 2^ceil(Int64, log2(L / h))
@@ -23,7 +26,6 @@ for (i, h) in enumerate(hs)
     problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
     ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
 
-    τ = 0.1 * h^(2 * s)
     N = ceil(Int64, T / τ) + 1
 
     @show h^2 * sum(ρ)
