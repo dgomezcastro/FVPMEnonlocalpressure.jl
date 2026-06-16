@@ -15,15 +15,15 @@ sss = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s, m, 2, R=3.0)
 
 
 hs = [2^-1, 2^-2, 2^-3]
-err = zeros(length(hs))
+errs = zeros(length(hs))
 
 for (i, h) in enumerate(hs)
-    N = ceil(Int64, L / h)
+    N = 2^ceil(Int64, log2(L / h))
 
     problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
     ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
 
-    τ = h^(2 * s)
+    τ = 0.1 * h^(2 * s)
     N = ceil(Int64, T / τ) + 1
 
     @show h^2 * sum(ρ)
@@ -34,16 +34,12 @@ for (i, h) in enumerate(hs)
     M = size(problem.in_Omega, 1)
     xs = [FVPMEnonlocalpressure.point(i, j, problem.h, M) for i = 1:M, j = 1:M]
 
-    simulation_name = "convergence_plot"
-    plottitle = "Convergence Plot: τ = h^(2s), s = $s, m = $m"
-
     iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
     err = 0.0
 
     for n in 1:N
         tss = t0 + (n - 1) * τ
-        global ρ, err, tss
         err += sum(abs.(ρ - sss.(xs, tss)))
         ρ = iterate(ρ)
 
@@ -51,6 +47,8 @@ for (i, h) in enumerate(hs)
     end
 
     errs[i] = τ * h^2 * err / T
+
+    @show hs[i], errs[i]
 
 end
 
