@@ -5,57 +5,58 @@ using LinearAlgebra
 using Base.Threads
 using JLD2
 
-L = 2.5
-is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
-s = 0.5
-m = 2.0
-T = 1.0
+function convergence_data(s::Float64)
+    L = 2.5
+    is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
+    m = 2.0
+    T = 1.0
 
-t0 = 1.0
-sss = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s=s, d=2, R=1.0)
-ρ0 = x -> sss(x, t0)
+    t0 = 1.0
+    sss = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s=s, d=2, R=1.0)
+    ρ0 = x -> sss(x, t0)
 
-hs = L * [2^-2, 2^-3, 2^-4, 2^-5]
-errs = zeros(length(hs))
+    hs = L * [2^-2, 2^-3, 2^-4, 2^-5]
+    errs = zeros(length(hs))
 
-β = max(1, 2 * (1 - s))
-τ = 0.1 * minimum(hs)^(β)
-@show τ
+    β = max(1, 2 * (1 - s))
+    τ = 0.1 * minimum(hs)^(β)
+    @show τ
 
-for (i, h) in enumerate(hs)
-    N = 2^ceil(Int64, log2(L / h))
+    for (i, h) in enumerate(hs)
+        N = 2^ceil(Int64, log2(L / h))
 
-    problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
-    ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
+        problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
+        ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
 
-    N = ceil(Int64, T / τ) + 1
+        N = ceil(Int64, T / τ) + 1
 
-    @show h^2 * sum(ρ)
+        @show h^2 * sum(ρ)
 
-    println("Solving")
-    p = Progress(N)
+        println("Solving")
+        p = Progress(N)
 
-    M = size(problem.in_Omega, 1)
-    xs = [FVPMEnonlocalpressure.point(i, j, problem.h, M) for i = 1:M, j = 1:M]
+        M = size(problem.in_Omega, 1)
+        xs = [FVPMEnonlocalpressure.point(i, j, problem.h, M) for i = 1:M, j = 1:M]
 
-    iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
+        iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
-    err = 0.0
+        err = 0.0
 
-    for n in 1:N
-        tss = t0 + (n - 1) * τ
-        err += sum(abs.(ρ - sss.(xs, tss)))
-        ρ = iterate(ρ)
+        for n in 1:N
+            tss = t0 + (n - 1) * τ
+            err += sum(abs.(ρ - sss.(xs, tss)))
+            ρ = iterate(ρ)
 
-        next!(p)
+            next!(p)
+        end
+
+        errs[i] = τ * h^2 * err / T
+
+        @show hs[i], errs[i]
+
     end
 
-    errs[i] = τ * h^2 * err / T
+    @show hs, errs
 
-    @show hs[i], errs[i]
-
+    save("figures/convergence-s=$s.jld2", Dict("s" => s, "L" => L, "hs" => hs, "errs" => errs, "tau" => τ, "T" => T))
 end
-
-@show hs, errs
-
-save("figures/convergence-s=$s.jld2", Dict("s" => s, "L" => L, "hs" => hs, "errs" => errs, "tau" => τ, "T" => T))
