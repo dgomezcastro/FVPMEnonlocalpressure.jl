@@ -3,6 +3,7 @@ using ProgressMeter
 using Plots, LaTeXStrings, Printf
 using LinearAlgebra
 using Base.Threads
+using JLD2
 
 L = 2.5
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
@@ -55,4 +56,6 @@ for (i, h) in enumerate(hs)
 
 end
 
-@show errs
+@show hs, errs
+
+save("figures/convergence-s=$s.jld2", Dict("s" => s, "L" => L, "hs" => hs, "errs" => errs, "tau" => τ, "T" => T))
