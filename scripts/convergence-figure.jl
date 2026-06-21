@@ -10,7 +10,7 @@ plot(xscale=:log2,
 colors = cgrad(:viridis)
 
 
-ss = [0.5, 0.75]
+ss = [0.25, 0.5, 0.75]
 M = length(ss)
 colors = cgrad(:viridis)
 for (i, s) in enumerate(ss)
