@@ -62,7 +62,7 @@ end
 
 function convergence_data(s::Float64)
     L = 2.5
-    hs = L * [2^-2, 2^-3, 2^-4, 2^-5, 2^-6]
+    hs = L * [2^-2, 2^-3, 2^-4, 2^-5, 2^-6, 2^-7]
     errs = zeros(length(hs))
     T = 1.0
 
@@ -70,14 +70,15 @@ function convergence_data(s::Float64)
     @show τ
 
     for (i, h) in enumerate(hs)
+        @show s, h
 
         errs[i] = error(L=L, h=h, τ=τ, s=s, T=T, weights_rtol=1e-12, weights_upper_limit=5*10^8, iter_abs_tol=1e-10)
 
-        @show hs[i], errs[i]
+        @show s, hs[i], errs[i]
 
     end
 
-    @show hs, errs
+    @show s, hs, errs
 
     save("figures/convergence-d=2-s=$s.jld2", Dict("d"=>2, "s" => s, "L" => L, "hs" => hs, "errs" => errs, "tau" => τ, "T" => T))
 end
