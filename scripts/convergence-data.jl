@@ -39,11 +39,12 @@ function error(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8, it
     err = 0.0
 
     anim = @animate for n in 1:N
-        tss = t0 + (n - 1) * τ
+        t = (n - 1) * τ
+        tss = t0 + t
         ρsss = sss.(Xs, tss)
         err += sum(abs.(ρ - ρsss))
 
-        plot(title="h = $h, τ=$τ, s = $s, m = $m, t= $(round(tss,digits=3))", xlabel="x", ylabel="ρ(t,x,0)", ylims=(0.0, 1.0))
+        plot(title="h = $h, τ=$τ, s = $s, m = $m, t= $(round(t,digits=3))", xlabel="x", ylabel="ρ(t,x,0)", ylims=(0.0, 1.0))
         plot!(xs, ρsss[:, div(M, 2)], label="SSS")
         plot!(xs, ρ[:, div(M, 2)], label="Numerical solution")
         plot!([-L, -L], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
@@ -80,6 +81,8 @@ function convergence_data(s::Float64)
     save("figures/convergence-s=$s.jld2", Dict("s" => s, "L" => L, "hs" => hs, "errs" => errs, "tau" => τ, "T" => T))
 end
 
-convergence_data(0.25)
-convergence_data(0.5)
-convergence_data(0.75)
+ss = [0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125]
+for s in ss
+    @println("Solving for s=$s")
+    convergence_data(s)
+end
