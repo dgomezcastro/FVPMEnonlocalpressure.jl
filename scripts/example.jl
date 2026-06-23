@@ -5,7 +5,7 @@ using LinearAlgebra
 
 L = 2.0
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
-h = 2^-2
+h = L*2^-5
 N = ceil(Int64, L / h)
 
 ρ0 = x -> max(0.75^2 - x[1]^2 - x[2]^2, 0.0)
@@ -19,23 +19,23 @@ problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Ome
 # bump(x, x0, r) = max(r^2 - norm(x - x0)^2, 0.0) / r^2
 # ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
 
-τ = h^(2 * s)
-T = 50.0
-N = ceil(Int64, T / τ) + 1
+τ = h
+T = 10.0
+M = ceil(Int64, T / τ) + 1
 
 println("Solving")
-p = Progress(N)
+p = Progress(M)
 
 M = size(problem.in_Omega, 1)
 xs = [FVPMEnonlocalpressure.point(i, 1, problem.h, M)[1] for i = 1:M]
 ys = xs
 
-simulation_name = "implicit"
-plottitle = "Implicit with h = $h, τ = h^(2s), s = $s, m = $m"
+simulation_name = "example"
+plottitle = "h = $h, τ = h, s = $s, m = $m"
 
 iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
-anim = @animate for n in 1:N
+anim = @animate for n in 1:M
     global ρ
     ξ = FVPMEnonlocalpressure.ξ(ρ, problem)
     plot()

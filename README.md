@@ -7,3 +7,5 @@ julia --project=. -e 'using Pkg; Pkg.instantiate()'
 To install all dependencies. 
 
 Remember to select the correct julia environment in VSCode by clicking on the bottom left-hand side menu.
+
+You can run the simple example [`scripts/example.jl`](`scripts/example.jl`). It will try to save a video to `figures/`. If `figures/` does not exist, please create it.
