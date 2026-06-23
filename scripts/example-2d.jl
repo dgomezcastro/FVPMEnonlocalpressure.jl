@@ -24,7 +24,7 @@ T = 10.0
 Ntimes = ceil(Int64, T / τ) + 1
 
 println("Solving")
-p = Progress(M)
+p = Progress(Ntimes)
 
 M = size(problem.in_Omega, 1)
 xs = [FVPMEnonlocalpressure.point(i, 1, problem.h, M)[1] for i = 1:M]

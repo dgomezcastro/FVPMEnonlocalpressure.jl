@@ -5,16 +5,16 @@ using LinearAlgebra
 
 L = 2.0
 is_in_Omega(x) = (-L < x < L)
-h = L*2^-5
+h = L*2^-6
 N = ceil(Int64, L / h)
 
 ρ0 = x -> max(0.5^2 - x^2, 0.0)
 # ρ0 = x -> 1.0
 
-s = 0.5
+s = 0.25
 m = 2.0
 println("Initializing problem")
-problem = FVPMEnonlocalpressure.initialize_problem1d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
+@time problem = FVPMEnonlocalpressure.initialize_problem1d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
 
 println("Initializing ρ")
 @time ρ = FVPMEnonlocalpressure.initialize_ρ_1d(ρ0=ρ0, problem=problem)
@@ -27,7 +27,7 @@ T = 10.0
 N = ceil(Int64, T / τ) + 1
 
 println("Solving")
-p = Progress(M)
+p = Progress(N)
 
 M = size(problem.in_Omega, 1)
 xs = [FVPMEnonlocalpressure.point(i, problem.h, M)[1] for i = 1:M]

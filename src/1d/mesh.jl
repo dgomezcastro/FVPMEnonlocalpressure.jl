@@ -15,7 +15,24 @@ end
 """
 Returns a vector KK whose entries are KK_{i1} = omega_{i1}^{(h)} in dimension d=1. 
 """
-function PDFLinverseweights1d(s::Float64, M::Integer, h::Float64; rtol=1e-8, upper_limit=10^8)::Vector{Float64}
+function PDFLinverseweights1d_analytic(s::Float64, M::Integer, h::Float64; rtol=1e-8, upper_limit=10^8)::Vector{Float64}
+    pdl = [K_1d(i1, s) for i1 = 0:(M-1)]
+    return h^(2 * s) * pdl
+end
+
+function K_1d(m, s)
+    coeff = (4^(-s) * gamma(1/2 - s)) / (sqrt(pi) * gamma(s))
+
+    if m < 100
+        ratio = gamma(m+s)/gamma(m + 1-s)
+    else
+        ratio = exp(loggamma(m + s) - loggamma(m + 1 - s))
+    end
+
+    return coeff*ratio
+end
+
+function PDFLinverseweights1d_quadgk(s::Float64, M::Integer, h::Float64; rtol=1e-8, upper_limit=10^8)::Vector{Float64}
     G(m::Integer, t) = besselix(m, 2 * t) # = exp(-2 * t) * besseli(m, 2 * t), m ≥ 0
     # G(±m₁, ±m₂, t) = G(m₁, m₂, t): only (K+1)² unique entries needed
     F(t) = [G(i1, t) for i1 = 0:(M-1)] / (t^(1 - s) * gamma(s))
@@ -23,6 +40,9 @@ function PDFLinverseweights1d(s::Float64, M::Integer, h::Float64; rtol=1e-8, upp
     # Fill full M×M matrix by symmetry: KK[i1,i2] = unique_vals[|i1|+1, |i2|+1]
     return h^(2 * s) * unique_vals
 end
+
+PDFLinverseweights1d(s::Float64, M::Integer, h::Float64; rtol=1e-8, upper_limit=10^8)::Vector{Float64} = PDFLinverseweights1d_analytic(s, M, h)
+
 
 function point(i::Integer, h::Float64, M::Integer)
     K = div(M, 2)

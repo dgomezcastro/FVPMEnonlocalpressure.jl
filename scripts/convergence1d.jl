@@ -24,7 +24,7 @@ function error_1d(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8,
 
     N = ceil(Int64, T / τ) + 1
 
-    @show h^2 * sum(ρ)
+    @show h * sum(ρ)
 
     println("Solving")
     p = Progress(N)
@@ -62,7 +62,7 @@ end
 function convergence_data1d(s::Float64)
     d=1
     L = 2.5
-    hs = L * [2^-2, 2^-3, 2^-4, 2^-5, 2^-6]
+    hs = L * [2^-2, 2^-3, 2^-4, 2^-5, 2^-6, 2^-7, 2^-8, 2^-9]
     errs = zeros(length(hs))
     T = 1.0
 

@@ -1,6 +1,9 @@
 using JLD2, Plots, LaTeXStrings, ColorSchemes
 
-data = load("figures/convergence-d=1-s=0.5.jld2")
+ss = [0.49, 0.375, 0.25, 0.125, 0.05]
+
+s = s[1]
+data = load("figures/convergence-d=1-s=0.49.jld2")
 T = data["T"]
 L = data["L"]
 plot(xscale=:log10,
@@ -10,12 +13,15 @@ plot(xscale=:log10,
     legend=:outerright, size=(800, 600))
 colors = cgrad(:viridis)
 
+# hs = data["hs"]
+# errs = data["errs"]
+# c = 1.1*errs[end] / hs[end]
+# plot!(hs, c * hs, label=latexstring("C h"), color=:black, line=:dash)
 
-ss = [0.999, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 0.05]
 M = length(ss)
 colors = cgrad(:viridis)
 for (i, s) in enumerate(ss)
-    data = load("figures/convergence-d=1-s=$s.jld2")
+    local data = load("figures/convergence-d=1-s=$s.jld2")
     hs = data["hs"]
     errs = data["errs"]
     τ = data["tau"]
