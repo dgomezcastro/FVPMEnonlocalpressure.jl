@@ -5,17 +5,17 @@ using LinearAlgebra
 
 L = 5.0
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
-h = L * 2^-4.
+h = L * 2^-5.
 N = 2^ceil(Int64, log2(L / h))
 
 s = 0.5
 m = 2.0
-R = 1.0
+R = 0.8
 u = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s=s, d=2, R=R)
 e1 = [1.0, 0.0]
 t0 = 0.5
 ρ01 = x -> u(x - 2 * R * e1, t0)
-ρ02 = x -> u(x - 2 * R * e1, t0) + 2 * u(x + 2 * R * e1, t0)
+ρ02 = x -> u(x - 2 * R * e1, t0) + 4 * u(x + 2 * R * e1, t0)
 
 # ρ0 = x -> 1.0
 
@@ -28,7 +28,7 @@ H = maximum(ρ2)
 # ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
 
 τ = 0.5 * h^(2 * (1 - s))
-T = 4.0
+T = 10.0
 N = ceil(Int64, T / τ) + 1
 
 println("Solving")
