@@ -3,7 +3,7 @@ using FFTW
 """ 
 This mesh will contain all the points to consider
 """
-struct PMEnonlocalpressure
+struct PMEnonlocalpressure2d
     s::Float64
     m::Float64
     h::Float64
@@ -38,7 +38,7 @@ end
 
     returns a tuple (mesh, rho) where mesh is a Mesh struct and rho is a matrix of the same size as mesh.in_Omega containing the initial condition values.
 """
-function initialize_problem(; m, s, N, h, is_in_Omega::Function, weights_rtol=1e-8, weights_upper_limit=10^8)::PMEnonlocalpressure
+function initialize_problem2d(; m, s, N, h, is_in_Omega::Function, weights_rtol=1e-8, weights_upper_limit=10^8)::PMEnonlocalpressure2d
     M = 4 * N # To avoid wrap around effects
     in_Omega = zeros(Bool, M, M)
     for i in 1:M, j in 1:M
@@ -53,10 +53,10 @@ function initialize_problem(; m, s, N, h, is_in_Omega::Function, weights_rtol=1e
     next_to_Omega = [is_next_to_Omega(i, j) for i = 1:M, j = 1:M]
     invPDL = PDFLinversematrix(s, M, h, rtol=weights_rtol, upper_limit=weights_upper_limit)
     invPDL_fft = fft(invPDL)
-    return PMEnonlocalpressure(s, m, h, in_Omega, next_to_Omega, invPDL_fft)
+    return PMEnonlocalpressure2d(s, m, h, in_Omega, next_to_Omega, invPDL_fft)
 end
 
-function initialize_ρ(; problem::PMEnonlocalpressure, ρ0::Function)::Matrix{Float64}
+function initialize_ρ_2d(; problem::PMEnonlocalpressure2d, ρ0::Function)::Matrix{Float64}
     M = size(problem.in_Omega, 1)
     ρ = zeros(M, M)
 

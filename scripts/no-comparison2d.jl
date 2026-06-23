@@ -19,9 +19,9 @@ t0 = 0.5
 
 # ρ0 = x -> 1.0
 
-problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
-ρ1 = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ01, problem=problem)
-ρ2 = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ02, problem=problem)
+problem = FVPMEnonlocalpressure.initialize_problem2d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
+ρ1 = FVPMEnonlocalpressure.initialize_ρ_2d(ρ0=ρ01, problem=problem)
+ρ2 = FVPMEnonlocalpressure.initialize_ρ_2d(ρ0=ρ02, problem=problem)
 H = maximum(ρ2)
 
 # bump(x, x0, r) = max(r^2 - norm(x - x0)^2, 0.0) / r^2

@@ -3,14 +3,9 @@ using ProgressMeter
 using Plots, LaTeXStrings, Printf
 using LinearAlgebra
 
-# simulation_name = "driftdiffusion-saturation-square"
-# include("cases/$simulation_name.jl")
-
-# ENV["JULIA_DEBUG"] = all
-
 L = 2.0
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
-h = 2^-3
+h = L*2^-5
 N = ceil(Int64, L / h)
 
 ρ0 = x -> max(0.75^2 - x[1]^2 - x[2]^2, 0.0)
@@ -18,27 +13,29 @@ N = ceil(Int64, L / h)
 
 s = 0.5
 m = 2.0
-problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
-ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)
+problem = FVPMEnonlocalpressure.initialize_problem2d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
+ρ = FVPMEnonlocalpressure.initialize_ρ_2d(ρ0=ρ0, problem=problem)
+
+# bump(x, x0, r) = max(r^2 - norm(x - x0)^2, 0.0) / r^2
+# ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
 
 τ = h
-T = 100.0
-N = ceil(Int64, T / τ) + 1
+T = 10.0
+Ntimes = ceil(Int64, T / τ) + 1
 
 println("Solving")
-p = Progress(N)
+p = Progress(M)
 
 M = size(problem.in_Omega, 1)
 xs = [FVPMEnonlocalpressure.point(i, 1, problem.h, M)[1] for i = 1:M]
 ys = xs
 
-### Explicit solver
-simulation_name = "explicit"
-plottitle = "Explicit with h = $h, τ = h, s = $s, m = $m"
+simulation_name = "example"
+plottitle = "h = $h, τ = h, s = $s, m = $m"
 
-iterate(ρ) = FVPMEnonlocalpressure.iterate_explicit(ρ, problem, τ)
+iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
-anim = @animate for n in 1:N
+anim = @animate for n in 1:Ntimes
     global ρ
     ξ = FVPMEnonlocalpressure.ξ(ρ, problem)
     plot()

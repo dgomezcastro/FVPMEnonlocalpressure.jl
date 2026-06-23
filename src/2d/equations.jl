@@ -2,18 +2,18 @@ using LinearAlgebra
 using QuadGK, SpecialFunctions
 import NonlinearSolve as NLS
 
-function ξ_fft(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+function ξ_fft(ρ::Matrix{T}, problem::PMEnonlocalpressure2d) where {T<:Number}
     M = size(ρ, 1)
     conv = real.(ifft(problem.invPDL_fft .* fft(ρ)))
     return circshift(conv, (div(M, 2) + 1, div(M, 2) + 1))
 end
 
-ξ(ρ::Matrix, problem::PMEnonlocalpressure) = ξ_fft(ρ, problem)
+ξ(ρ::Matrix, problem::PMEnonlocalpressure2d) = ξ_fft(ρ, problem)
 
 """
 vx[i,j] = v_{ i + 1/2, j}    
 """
-function v(ξ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+function v(ξ::Matrix{T}, problem::PMEnonlocalpressure2d) where {T<:Number}
     M = size(ξ, 1)
     vx = -(ξ[2:M, 1:(M-1)] - ξ[1:(M-1), 1:(M-1)]) / problem.h
     vy = -(ξ[1:(M-1), 2:M] - ξ[1:(M-1), 1:(M-1)]) / problem.h
@@ -25,7 +25,7 @@ end
 Fx[i,j] = F_{i+1/2, j}
 Fy[i,j] = F_{i, j+1/2}
 """
-function F(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+function F(ρ::Matrix{T}, problem::PMEnonlocalpressure2d) where {T<:Number}
     ξ_at_ρ = ξ(ρ, problem)
     vx, vy = v(ξ_at_ρ, problem)
     M = size(problem.in_Omega, 1)
@@ -38,7 +38,7 @@ end
 """
 L(ρ) = τ * ∑_k (F_{i+1/2e_k} - F_{i-1/2*e_k})
 """
-function L(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
+function L(ρ::Matrix{T}, problem::PMEnonlocalpressure2d) where {T<:Number}
     Fx, Fy = F(ρ, problem)
 
     M = size(problem.in_Omega, 1)
@@ -50,14 +50,14 @@ function L(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     return dρ / problem.h
 end
 
-function implicit_problem(ρ_next, ρ_prev, problem::PMEnonlocalpressure, τ)
+function implicit_problem(ρ_next, ρ_prev, problem::PMEnonlocalpressure2d, τ)
     L_ρ = L(ρ_next, problem)
     return (ρ_next - ρ_prev) / τ + L_ρ
 end
 
 to_matrix(u, M) = reshape(u, M, M)
 to_vector(ρ, M) = reshape(ρ, M * M, 1)
-function iterate(ρ_prev, problem::PMEnonlocalpressure, τ::Number; abs_tol=1e-3, max_iters=100)
+function iterate(ρ_prev, problem::PMEnonlocalpressure2d, τ::Number; abs_tol=1e-3, max_iters=100)
     M = size(problem.in_Omega, 1)
     f(u, p) = to_vector(implicit_problem(to_matrix(u, M), ρ_prev, problem, τ), M)
 
@@ -72,7 +72,7 @@ function iterate(ρ_prev, problem::PMEnonlocalpressure, τ::Number; abs_tol=1e-3
     return ρ_next
 end
 
-function iterate_explicit(ρ_prev, problem::PMEnonlocalpressure, τ::Number)
+function iterate_explicit(ρ_prev, problem::PMEnonlocalpressure2d, τ::Number)
     ρ_next = ρ_prev - τ * L(ρ_prev, problem)
     return ρ_next
 end
