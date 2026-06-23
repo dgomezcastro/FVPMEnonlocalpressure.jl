@@ -3,8 +3,8 @@ using JLD2, Plots, LaTeXStrings, ColorSchemes
 data = load("figures/convergence-s=0.5.jld2")
 T = data["T"]
 L = data["L"]
-plot(xscale=:log2,
-    yscale=:log2, xlabel=L"h",
+plot(xscale=:log10,
+    yscale=:log10, xlabel=L"h",
     ylabel=latexstring("\$L^1 ((0,T) \\times \\Omega)\$ error"),
     title=latexstring("m=2, \\Omega = (-$L,$L)^2, T=$T"),
     legend=:outerright, size=(800, 600))
