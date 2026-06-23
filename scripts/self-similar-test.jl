@@ -5,7 +5,7 @@ using LinearAlgebra
 
 L = 2.0
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
-s = 0.5
+s = 0.25
 m = 2.0
 
 t0 = 1.0
@@ -13,7 +13,7 @@ sss = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s=s, d=2, R=1.0)
 ρ0 = x -> sss(x, t0)
 
 
-h = L * 2^-3
+h = L * 2^-5
 N = 2^ceil(Int64, log2(L / h))
 problem = FVPMEnonlocalpressure.initialize_problem(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
 ρ = FVPMEnonlocalpressure.initialize_ρ(ρ0=ρ0, problem=problem)

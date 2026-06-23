@@ -6,7 +6,8 @@ L = data["L"]
 plot(xscale=:log2,
     yscale=:log2, xlabel=L"h",
     ylabel=latexstring("\$L^1 ((0,T) \\times \\Omega)\$ error"),
-    title=latexstring("T=$T, \\Omega = (-$L,$L)^2"))
+    title=latexstring("m=2, \\Omega = (-$L,$L)^2, T=$T"),
+    legend=:outerright, size=(800, 600))
 colors = cgrad(:viridis)
 
 
@@ -24,7 +25,7 @@ for (i, s) in enumerate(ss)
 
     @show τ
 
-    plot!(hs, errs, marker=:circle, label=latexstring("Experiment \$s=$s, \\tau=$τ\$"), color=color)
+    plot!(hs, errs, marker=:circle, label=latexstring("Experiment \n \$s=$s, \\tau=$τ\$"), color=color)
 
     a = log2(errs[end] / errs[end-1]) / log2(hs[end] / hs[end-1])
     c = errs[end] / hs[end]^a

@@ -15,8 +15,8 @@ vx[i,j] = v_{ i + 1/2, j}
 """
 function v(ξ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     M = size(ξ, 1)
-    vx = -(ξ[2:M, 1:M-1] - ξ[1:M-1, 1:M-1]) / problem.h
-    vy = -(ξ[1:M-1, 2:M] - ξ[1:M-1, 1:M-1]) / problem.h
+    vx = -(ξ[2:M, 1:(M-1)] - ξ[1:(M-1), 1:(M-1)]) / problem.h
+    vy = -(ξ[1:(M-1), 2:M] - ξ[1:(M-1), 1:(M-1)]) / problem.h
 
     return vx, vy
 end
@@ -30,8 +30,8 @@ function F(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     vx, vy = v(ξ_at_ρ, problem)
     M = size(problem.in_Omega, 1)
     mob = ρ .^ (problem.m - 1)
-    Fx = max.(vx, 0) .* mob[1:M-1, 1:M-1] .+ min.(vx, 0) .* mob[2:M, 1:M-1]
-    Fy = max.(vy, 0) .* mob[1:M-1, 1:M-1] .+ min.(vy, 0) .* mob[1:M-1, 2:M]
+    Fx = max.(vx, 0) .* mob[1:(M-1), 1:(M-1)] .+ min.(vx, 0) .* mob[2:M, 1:(M-1)]
+    Fy = max.(vy, 0) .* mob[1:(M-1), 1:(M-1)] .+ min.(vy, 0) .* mob[1:(M-1), 2:M]
     return Fx, Fy
 end
 
@@ -46,7 +46,7 @@ function L(ρ::Matrix{T}, problem::PMEnonlocalpressure) where {T<:Number}
     dFy = diff(Fy, dims=2) # (M-1) x (M-2)
 
     dρ = zeros(T, M, M)
-    dρ[2:M-1, 2:M-1] .= problem.in_Omega[2:M-1, 2:M-1] .* (dFx[:, 2:M-1] .+ dFy[2:M-1, :])
+    dρ[2:(M-1), 2:(M-1)] .= problem.in_Omega[2:(M-1), 2:(M-1)] .* (dFx[:, 2:(M-1)] .+ dFy[2:(M-1), :])
     return dρ / problem.h
 end
 
@@ -63,7 +63,8 @@ function iterate(ρ_prev, problem::PMEnonlocalpressure, τ::Number; abs_tol=1e-3
 
     u0 = to_vector(ρ_prev, M)
     prob = NLS.NonlinearProblem(f, u0)
-    u_next = NLS.solve(prob, NLS.Broyden(); abstol=abs_tol).u # Solve using a quasi-Newton method
+    # u_next = NLS.solve(prob, NLS.Broyden(); abstol=abs_tol).u # Solve using a quasi-Newton method
+    u_next = NLS.solve(prob, NLS.SimpleDFSane(); abstol=abs_tol).u # Solve using a quasi-Newton method
 
     # Solver may break non-negativity
     # ρ_next = max.(to_matrix(u_next, M), 0.0)
