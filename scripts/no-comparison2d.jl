@@ -5,7 +5,7 @@ using LinearAlgebra
 
 L = 5.0
 is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
-h = L * 2^-5.
+h = L * 2^-6.
 N = 2^ceil(Int64, log2(L / h))
 
 s = 0.5
@@ -17,18 +17,14 @@ t0 = 0.5
 ρ01 = x -> u(x - 2 * R * e1, t0)
 ρ02 = x -> u(x - 2 * R * e1, t0) + 4 * u(x + 2 * R * e1, t0)
 
-# ρ0 = x -> 1.0
-
-problem = FVPMEnonlocalpressure.initialize_problem2d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
+println("Initializing problem")
+@time problem = FVPMEnonlocalpressure.initialize_problem2d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
 ρ1 = FVPMEnonlocalpressure.initialize_ρ_2d(ρ0=ρ01, problem=problem)
 ρ2 = FVPMEnonlocalpressure.initialize_ρ_2d(ρ0=ρ02, problem=problem)
 H = maximum(ρ2)
 
-# bump(x, x0, r) = max(r^2 - norm(x - x0)^2, 0.0) / r^2
-# ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
-
-τ = 0.5 * h^(2 * (1 - s))
-T = 10.0
+τ = 0.1 * h
+T = 3.1
 N = ceil(Int64, T / τ) + 1
 
 println("Solving")
@@ -41,6 +37,9 @@ ys = xs
 simulation_name = "no-comparison"
 plottitle = "h = $h, τ = $τ, s = $s, m = $m"
 iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
+
+Ts_to_plot = [0.0, 1.0, 2.0, 3.0, 4.0]
+ks_to_plot = floor.(Int64, Ts_to_plot ./ τ) .+ 1
 
 anim = @animate for n in 1:N
     global ρ1, ρ2
@@ -55,6 +54,10 @@ anim = @animate for n in 1:N
     plot!(p2, [L, L], [-H, H], color=:black, linestyle=:dash, label="")
     plot(p1, p2, layout=(1, 2), plot_title="$plottitle \n $timetitle", plot_titlevspan=0.2, left_margin=10Plots.mm, right_margin=10Plots.mm, size=(1600, 800))
 
+    if n in ks_to_plot
+        @show n
+        savefig("figures/$simulation_name-$n.pdf")
+    end
 
     ρ1 = iterate(ρ1)
     ρ2 = iterate(ρ2)
