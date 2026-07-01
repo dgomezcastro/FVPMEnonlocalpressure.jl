@@ -32,35 +32,40 @@ function error_1d(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8,
     M = size(problem.in_Omega, 1)
     xs = [FVPMEnonlocalpressure.point(i, problem.h, M) for i = 1:M]
 
+    ρsssL1spacetime = 0.0
+    errL1spacetime = 0.0
+    ρsssL1space = 0.0
+    errL1space = 0.0
+    errL∞spacetime = 0.0
+    ρsssL∞spacetime = maximum(sss.(xs, t0))
 
     iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=iter_abs_tol)
 
     for n in 1:N
         t = (n - 1) * τ
         tss = t0 + t
-        ρsss = sss.(Xs, tss)
+        ρsss = sss.(xs, tss)
 
-        ρsssL1spacetime += sum(abs.(ρsss))
-        errL1spacetime += sum(abs.(ρ - ρsss))
-        errL∞spacetime += maximum(abs.(ρ - ρsss))
+        ρsssL1space = sum(abs.(ρsss))
+        ρsssL1spacetime += ρsssL1space
+        errL1space = sum(abs.(ρ - ρsss))
+        errL1spacetime += errL1space
+        errL∞spacetime = max(errL∞spacetime, maximum(abs.(ρ - ρsss)))
 
         # plot(title="h = $h, τ=$τ, s = $s, m = $m, \n t= $(round(t,digits=3))", xlabel="x", ylabel="ρ(t,x,0)", ylims=(0.0, 1.0))
-        # plot!(xs, ρsss[:, div(M, 2)], label="SSS")
-        # plot!(xs, ρ[:, div(M, 2)], label="Numerical solution")
+        # plot!(xs, ρsss, label="SSS")
+        # plot!(xs, ρ, label="Numerical solution")
         # plot!([-L, -L], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
         # plot!([L, L], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
-
-        ρ = iterate(ρ)
+        ρ .= iterate(ρ)
         next!(p)
     end
     errL1spacetime = τ * h * errL1spacetime
     ρsssL1spacetime = τ * h * ρsssL1spacetime
+    ρsssL1finaltime = h*ρsssL1space
+    errL1finaltime = h*errL1space
     errL∞spacetime = τ * errL∞spacetime
 
-    ρsss = sss.(Xs, T)
-
-    errL1finaltime = h * sum(abs.(ρ - ρsss))
-    ρsssL1finaltime = h * sum(abs.(ρsss))
 
 
     d = @strdict s m τ h
@@ -71,7 +76,7 @@ end
 
 function convergence_data1d(s::Float64)
     d=1
-    L = 2.5
+    L = 3.0
     hs = L * [2^-2, 2^-3, 2^-4, 2^-5, 2^-6, 2^-7, 2^-8, 2^-9]
     errs = Vector{Any}(undef, length(hs))
     T = 1.0

@@ -36,39 +36,38 @@ function error(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8, it
 
     iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=iter_abs_tol)
 
-    errL1spacetime = 0.0
     ρsssL1spacetime = 0.0
+    errL1spacetime = 0.0
+    ρsssL1space = 0.0
+    errL1space = 0.0
     errL∞spacetime = 0.0
-    ρsssL∞spacetime = maximum(sss.(Xs, 0.0))
+    ρsssL∞spacetime = maximum(sss.(Xs, t0))
 
 
-    # anim = @animate for n in 1:N
     for n in 1:N
         t = (n - 1) * τ
         tss = t0 + t
         ρsss = sss.(Xs, tss)
 
-        ρsssL1spacetime += sum(abs.(ρsss))
-        errL1spacetime += sum(abs.(ρ - ρsss))
-        errL∞spacetime += maximum(abs.(ρ - ρsss))
+        ρsssL1space = sum(abs.(ρsss))
+        ρsssL1spacetime += ρsssL1space
+        errL1space = sum(abs.(ρ - ρsss))
+        errL1spacetime += errL1space
+        errL∞spacetime = max(errL∞spacetime, maximum(abs.(ρ - ρsss)))
 
-        # plot(title="h = $h, τ=$τ, s = $s, m = $m, \n t= $(round(t,digits=3))", xlabel="x", ylabel="ρ(t,x,0)", ylims=(0.0, 1.0))
-        # plot!(xs, ρsss[:, div(M, 2)], label="SSS")
-        # plot!(xs, ρ[:, div(M, 2)], label="Numerical solution")
-        # plot!([-L, -L], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
-        # plot!([L, L], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
-
-        ρ = iterate(ρ)
+        ρ .= iterate(ρ)
         next!(p)
     end
     errL1spacetime = τ * h^2 * errL1spacetime
     ρsssL1spacetime = τ * h^2 * ρsssL1spacetime
+    ρsssL1finaltime = h^2*ρsssL1space
+    errL1finaltime = h^2*errL1space
     errL∞spacetime = τ * errL∞spacetime
 
-    ρsss = sss.(Xs, T)
-    errL1finaltime = h^2 * sum(abs.(ρ - ρsss))
-    ρsssL1finaltime = h^2 * sum(abs.(ρsss))
+    d = @strdict s m τ h
+    # mp4(anim, "figures/convergence_" * savename(d, digits=4) * ".mp4")
 
+    return errL1spacetime, ρsssL1spacetime, errL1finaltime, ρsssL1finaltime, errL∞spacetime, ρsssL∞spacetime
 
     d = @strdict s m τ h
     # mp4(anim, "figures/convergence_" * savename(d, digits=4) * ".mp4")

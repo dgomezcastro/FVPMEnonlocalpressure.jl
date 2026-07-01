@@ -1,6 +1,7 @@
 using JLD2, Plots, LaTeXStrings, ColorSchemes
+ss = [0.999, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 0.05]
 
-data = load("figures/convergence-d=2-s=0.5.jld2")
+data = load("figures/convergence-d=2-s=$(ss[1]).jld2")
 T = data["T"]
 L = data["L"]
 p1 = plot(xscale=:log10,
@@ -15,24 +16,23 @@ p2 = plot(xscale=:log10,
     legend=:outerright, size=(800, 600))
 p3 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
-    ylabel=latexstring("\$|\\rho_h(T) - \\rho(T)|_{L^\\infty(\\Omega)}\$ relative error"),
+    ylabel=latexstring("\$|\\rho_h(T) - \\rho(T)|_{L^\\infty(\\Omega)}\$"),
     title=latexstring("m=2, \\Omega = (-$L,$L)^2, T=$T"),
     legend=:outerright, size=(800, 600))
 p3 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
-    ylabel=latexstring("\$|\\rho_h(T) - \\rho(T)|_{L^1(\\Omega)}\$ relative error"),
+    ylabel=latexstring("\$|\\rho_h(T) - \\rho(T)|_{L^1(\\Omega)}\$ "),
     title=latexstring("m=2, \\Omega = (-$L,$L)^2, T=$T"),
     legend=:outerright, size=(800, 600))
 p4 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
-    ylabel=latexstring("\$|\\rho_h(T) - \\rho(T)|_{L^1(\\Omega)} / |\\rho(T)|_{L^1(\\Omega)} \$ relative error"),
+    ylabel=latexstring("\$|\\rho_h(T) - \\rho(T)|_{L^1(\\Omega)} / |\\rho(T)|_{L^1(\\Omega)} \$"),
     title=latexstring("m=2, \\Omega = (-$L,$L)^2, T=$T"),
     legend=:outerright, size=(800, 600))
 
 colors = cgrad(:viridis)
 
 
-ss = [0.999, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 0.05]
 M = length(ss)
 colors = cgrad(:viridis)
 for (i, s) in enumerate(ss)
@@ -42,7 +42,7 @@ for (i, s) in enumerate(ss)
     τ = data["tau"]
 
     L1errs_spacetime = [errs[i][1] for i in eachindex(errs)]
-    L1errs_spacetime_rel_errors = [errs[i][1] / errs[i][1] for i in eachindex(errs)]
+    L1errs_spacetime_rel_errors = [errs[i][1] / errs[i][2] for i in eachindex(errs)]
     L1errs_finaltime = [errs[i][3] for i in eachindex(errs)]
     L1errs_finaltime_relative = [errs[i][3]/errs[i][4] for i in eachindex(errs)]
 
@@ -68,7 +68,7 @@ for (i, s) in enumerate(ss)
 
     a = log2(L1errs_finaltime[end] / L1errs_finaltime[end-1]) / log2(hs[end] / hs[end-1])
     c = L1errs_finaltime[end] / hs[end]^a
-    plot!(p1, hs, c * hs .^ a, label=latexstring("C h^{$(round(a,digits=2))}"), color=color, line=:dash)
+    plot!(p3, hs, c * hs .^ a, label=latexstring("C h^{$(round(a,digits=2))}"), color=color, line=:dash)
 
     # L1 space at t=T relative error
     plot!(p4, hs, L1errs_finaltime_relative, marker=:circle, label=latexstring("Experiment \n \$s=$s, \\tau=$τ\$"), color=color)
