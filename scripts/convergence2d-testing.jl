@@ -1,4 +1,4 @@
-include("convergence.jl")
+include("convergence2d.jl")
 
 L = 2.5
 h = L*2^-5

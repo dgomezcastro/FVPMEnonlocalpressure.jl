@@ -35,14 +35,14 @@ function error_1d(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8,
 
     iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=iter_abs_tol)
 
-    err = 0.0
-
-    # anim = @animate for n in 1:N
     for n in 1:N
         t = (n - 1) * τ
         tss = t0 + t
-        ρsss = sss.(xs, tss)
-        err += sum(abs.(ρ - ρsss))
+        ρsss = sss.(Xs, tss)
+
+        ρsssL1spacetime += sum(abs.(ρsss))
+        errL1spacetime += sum(abs.(ρ - ρsss))
+        errL∞spacetime += maximum(abs.(ρ - ρsss))
 
         # plot(title="h = $h, τ=$τ, s = $s, m = $m, \n t= $(round(t,digits=3))", xlabel="x", ylabel="ρ(t,x,0)", ylims=(0.0, 1.0))
         # plot!(xs, ρsss[:, div(M, 2)], label="SSS")
@@ -53,17 +53,27 @@ function error_1d(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8,
         ρ = iterate(ρ)
         next!(p)
     end
+    errL1spacetime = τ * h * errL1spacetime
+    ρsssL1spacetime = τ * h * ρsssL1spacetime
+    errL∞spacetime = τ * errL∞spacetime
+
+    ρsss = sss.(Xs, T)
+
+    errL1finaltime = h * sum(abs.(ρ - ρsss))
+    ρsssL1finaltime = h * sum(abs.(ρsss))
+
+
     d = @strdict s m τ h
     # mp4(anim, "figures/convergence_" * savename(d, digits=4) * ".mp4")
 
-    return τ * h * err / T
+    return errL1spacetime, ρsssL1spacetime, errL1finaltime, ρsssL1finaltime, errL∞spacetime, ρsssL∞spacetime
 end
 
 function convergence_data1d(s::Float64)
     d=1
     L = 2.5
     hs = L * [2^-2, 2^-3, 2^-4, 2^-5, 2^-6, 2^-7, 2^-8, 2^-9]
-    errs = zeros(length(hs))
+    errs = Vector{Any}(undef, length(hs))
     T = 1.0
 
     τ = 0.1 * minimum(hs)
