@@ -7,32 +7,52 @@ T = data["T"]
 L = data["L"]
 τ = data["tau"]
 τstring = sprint(io -> pretty_number(io, τ, backend=Val(:latex)))
-title = latexstring("m=2, \\Omega = (-$L,$L)^2, T=$T, \\tau=$τstring")
+latexstring("\$m=2, \\Omega = (-$L,$L)^2, T=$T\$\n\$\\tau=$τstring\$")
 size = (600, 600)
 p1 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
     ylabel=latexstring("\$L^1 ((0,T) \\times \\Omega)\$ absolute error"),
     title=title,
+    titlefontsize=18,
+    guidefontsize=18,
+    tickfontsize=16,
+    legendfontsize=12,
     legend=:bottomright, size=size)
 p2 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
     ylabel=latexstring("\$L^1 ((0,T) \\times \\Omega)\$ relative error"),
     title=title,
+    titlefontsize=18,
+    guidefontsize=18,
+    tickfontsize=16,
+    legendfontsize=12,
     legend=:bottomright, size=size)
 p3 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
     ylabel=latexstring("\$||\\rho_h(T) - \\rho(T)||_{L^\\infty(\\Omega)}\$"),
     title=title,
+    titlefontsize=18,
+    guidefontsize=18,
+    tickfontsize=16,
+    legendfontsize=12,
     legend=:bottomright, size=size)
 p3 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
     ylabel=latexstring("\$||\\rho_h(T) - \\rho(T)||_{L^1(\\Omega)}\$ "),
     title=title,
+    titlefontsize=18,
+    guidefontsize=18,
+    tickfontsize=16,
+    legendfontsize=12,
     legend=:bottomright, size=size)
 p4 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
     ylabel=latexstring("\$||\\rho_h(T) - \\rho(T)||_{L^1(\\Omega)} / ||\\rho(T)||_{L^1(\\Omega)} \$"),
     title=title,
+    titlefontsize=18,
+    guidefontsize=18,
+    tickfontsize=16,
+    legendfontsize=12,
     legend=:bottomright, size=size)
 
 colors = cgrad(:viridis)

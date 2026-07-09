@@ -77,11 +77,11 @@ end
 
 function convergence_data(s::Float64)
     L = 2.5
-    hs = L * [2^-2, 2^-3, 2^-4, 2^-5, 2^-6, 2^-7]
+    hs = L * [2^-2, 2^-3, 2^-4, 2^-5, 2^-6, 2^-7, 2^-8]
     errs = Vector{Any}(undef, length(hs))
     T = 1.0
 
-    τ = 0.1 * minimum(hs)
+    τ = minimum(hs)
     @show τ
 
     for (i, h) in enumerate(hs)
