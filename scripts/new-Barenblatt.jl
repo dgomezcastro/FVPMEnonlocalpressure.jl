@@ -44,12 +44,12 @@ Ts_to_plot = [0.5, 7, 20, 100]
 ks_to_plot = floor.(Int64, Ts_to_plot ./ τ) .+ 1
 
 colors = cgrad(:viridis)
-Ncolors = length(Ts_to_plot) + 1
-
 
 plot(
     title=latexstring(plottitle),
-    xlabel=L"x", ylims=(0.0, 1.1),
+    xlabel=L"x",
+    ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})",
+    ylims=(0.0, 1.1),
     xlims=(-2, 2),
     top_margin=10mm,
     legend=:topleft,
