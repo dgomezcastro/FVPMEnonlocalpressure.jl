@@ -1,6 +1,6 @@
 import FVPMEnonlocalpressure
 using ProgressMeter
-using Plots, LaTeXStrings, Printf, Measures, PrettyNumbers
+using Plots, LaTeXStrings, Printf, Measures, PrettyNumbers, ColorSchemes
 using LinearAlgebra
 
 L = 4.0
@@ -9,9 +9,6 @@ s = 0.25
 m = 4.0
 
 simulation_name = "newBarenblatt-m=$m"
-τstring = sprint(io -> pretty_number(io, τ, backend=Val(:latex)))
-hstring = sprint(io -> pretty_number(io, h, backend=Val(:latex)))
-plottitle = "\$s=$s, m=$m, \\Omega = (-$L,$L), β=$(round(β,digits=3))\$ \n \$h = $hstring, \\tau=$τstring\$"
 
 
 ρ0 = x -> (abs(x-1) < 0.5) + 0.5*(abs(x+1) < 0.5)
@@ -25,8 +22,12 @@ problem = FVPMEnonlocalpressure.initialize_problem1d(s=s, m=m, N=N, h=h, is_in_O
 ρ_initial = copy(ρ)
 
 τ = h
-T = 100.0
+T = 500.0
 N = ceil(Int64, T / τ) + 1
+
+τstring = sprint(io -> pretty_number(io, τ, backend=Val(:latex)))
+hstring = sprint(io -> pretty_number(io, h, backend=Val(:latex)))
+plottitle = "\$s=$s, m=$m, \\Omega = (-$L,$L), β=$(round(β,digits=3))\$ \n \$h = $hstring, \\tau=$τstring\$"
 
 @show h * sum(ρ)
 
@@ -42,32 +43,48 @@ iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 Ts_to_plot = [0.5, 7, 20, 100]
 ks_to_plot = floor.(Int64, Ts_to_plot ./ τ) .+ 1
 
+colors = cgrad(:viridis)
+Ncolors = length(Ts_to_plot) + 1
+
+
+plot(
+    title=latexstring(plottitle),
+    xlabel=L"x", ylims=(0.0, 1.1),
+    xlims=(-2, 2),
+    top_margin=10mm,
+    legend=:topleft,
+    width=(600, 400))
+plot!(xs, ρ_initial, color=get(colors, 0.95), linewidth=3, linestyle=:dot, label=L"t=0.0")
+
 
 # anim = @animate for n in 1:N
 for n in 1:N
     global ρ
-    t = (n - 1) * τ
-
-    timetitle = @sprintf("\$t= %.3f\$", t)
-
-    ys = xs*(1+t)^(-β)
-    A = (1+t)^(β)
-    newL = L*(1+t)^(-β)
 
     if n in ks_to_plot
-        @show n
-        plot(
-            title=latexstring(plottitle, "\n", timetitle),
-            xlabel=L"x (1+t)^{-\beta}", ylims=(0.0, 1.1), top_margin=10mm)
-        plot!(ys, A*ρ, label=L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})")
-        plot!([-newL, -newL], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
-        plot!([newL, newL], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
-        plot!(ys, ρ_initial, linestyle=:dash, label=L"\rho_0")
-        savefig("figures/$simulation_name-$n.pdf")
+        # @show n
+        t = (n - 1) * τ
+        # timetitle = @sprintf("\$t= %.3f\$", t)
+        ys = xs*(1+t)^(-β)
+        A = (1+t)^(β)
+        # newL = L*(1+t)^(-β)
+        color = get(colors, 0.95 * (1-t / T)^10)
+        plot!(ys, A*ρ, label=latexstring("t=$t"), color=color) #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
+        # plot!([-newL, -newL], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
+        # plot!([newL, newL], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
+        # plot!(xs, ρ_initial, linestyle=:dash, label=L"\rho_0(x)")
     end
 
     ρ = iterate(ρ)
     next!(p)
 end
+t = T
+color = get(colors, 0.0)
+ys = xs*(1+t)^(-β)
+A = (1+t)^(β)
+plot!(ys, A*ρ, label=latexstring("t=$T"), color=color, linewidth=3) #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
+
+savefig("figures/$simulation_name.pdf")
+
 
 # mp4(anim, "figures/$simulation_name.mp4")

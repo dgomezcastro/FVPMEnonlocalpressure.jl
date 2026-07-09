@@ -35,7 +35,6 @@ p4 = plot(xscale=:log10,
     title=title,
     legend=:bottomright, size=size)
 
-colors = cgrad(:viridis)
 
 
 M = length(ss)
