@@ -1,4 +1,4 @@
-using JLD2, Plots, LaTeXStrings, ColorSchemes
+using JLD2, Plots, LaTeXStrings, ColorSchemes, PrettyNumbers
 # ss = [0.999, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 0.05]
 ss = [0.999, 0.75, 0.5, 0.25, 0.05]
 
@@ -7,7 +7,7 @@ T = data["T"]
 L = data["L"]
 τ = data["tau"]
 τstring = sprint(io -> pretty_number(io, τ, backend=Val(:latex)))
-latexstring("\$m=2, \\Omega = (-$L,$L)^2, T=$T\$\n\$\\tau=$τstring\$")
+title = latexstring("\$m=2, \\Omega = (-$L,$L)^2, T=$T\$\n\$\\tau=$τstring\$")
 size = (600, 600)
 p1 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",

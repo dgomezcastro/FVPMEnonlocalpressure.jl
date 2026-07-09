@@ -46,13 +46,13 @@ anim = @animate for n in 1:N
     ρ = ρ1 - ρ2
     plot()
     timetitle = @sprintf("t= %.3f", (n - 1) * τ)
-    p1 = surface(xs, ys, ρ', zlabel="ρ₁ - ρ₂", xlabel="x", ylabel="y")
-    p2 = plot(xlabel="x", ylims=(0, H))
+    p1 = surface(xs, ys, ρ', zlabel="ρ₁ - ρ₂", xlabel="x", ylabel="y", xlims=(-L, L), ylims=(-L, L))
+    p2 = plot(xlabel="x", ylims=(0, H), xlims=(-L, L))
     p2 = plot!(xs, ρ2[:, div(M, 2)], label="ρ₂(t,x,0)")
     p2 = plot!(xs, ρ1[:, div(M, 2)], label="ρ₁(t,x,0)")
-    plot!(p2, [-L, -L], [-H, H], color=:black, linestyle=:dash, label="")
-    plot!(p2, [L, L], [-H, H], color=:black, linestyle=:dash, label="")
-    plot(p1, p2, layout=(1, 2), plot_title="$plottitle \n $timetitle", plot_titlevspan=0.2, left_margin=10Plots.mm, right_margin=10Plots.mm, size=(1600, 800))
+    # plot!(p2, [-L, -L], [-H, H], color=:black, linestyle=:dash, label="")
+    # plot!(p2, [L, L], [-H, H], color=:black, linestyle=:dash, label="")
+    plot(p1, p2, layout=(1, 2), plot_title="$plottitle \n $timetitle", plot_titlevspan=0.2, left_margin=10Plots.mm, right_margin=10Plots.mm, size=(1200, 600))
 
     if n in ks_to_plot
         @show n
