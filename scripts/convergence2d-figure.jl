@@ -2,17 +2,22 @@ using JLD2, Plots, LaTeXStrings, ColorSchemes, PrettyNumbers
 # ss = [0.999, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 0.05]
 ss = [0.999, 0.75, 0.5, 0.25, 0.05]
 
+simulation_name = "convergence-d=2"
+
 data = load("figures/convergence-d=2-s=$(ss[1]).jld2")
 T = data["T"]
 L = data["L"]
 τ = data["tau"]
 τstring = sprint(io -> pretty_number(io, τ, backend=Val(:latex)))
-title = latexstring("\$m=2, \\Omega = (-$L,$L)^2, T=$T\$\n\$\\tau=$τstring\$")
+title = "\$m=2, \\Omega = (-$L,$L)^2, T=$T, \\tau=$τstring\$"
+open("figures/$simulation_name.tex", "w") do file
+    write(file, title)
+end
+
 size = (600, 600)
 p1 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
-    ylabel=latexstring("\$L^1 ((0,T) \\times \\Omega)\$ absolute error"),
-    title=title,
+    ylabel=latexstring("\$L^1_{x,t}\$ absolute error"),
     titlefontsize=18,
     guidefontsize=18,
     tickfontsize=16,
@@ -20,8 +25,7 @@ p1 = plot(xscale=:log10,
     legend=:bottomright, size=size)
 p2 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
-    ylabel=latexstring("\$L^1 ((0,T) \\times \\Omega)\$ relative error"),
-    title=title,
+    ylabel=latexstring("\$L^1_{x,t}\$ relative error"),
     titlefontsize=18,
     guidefontsize=18,
     tickfontsize=16,
@@ -29,17 +33,7 @@ p2 = plot(xscale=:log10,
     legend=:bottomright, size=size)
 p3 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
-    ylabel=latexstring("\$||\\rho_h(T) - \\rho(T)||_{L^\\infty(\\Omega)}\$"),
-    title=title,
-    titlefontsize=18,
-    guidefontsize=18,
-    tickfontsize=16,
-    legendfontsize=12,
-    legend=:bottomright, size=size)
-p3 = plot(xscale=:log10,
-    yscale=:log10, xlabel=L"h",
-    ylabel=latexstring("\$||\\rho_h(T) - \\rho(T)||_{L^1(\\Omega)}\$ "),
-    title=title,
+    ylabel=latexstring("\$L^1_x\$ absolute error at \$t=T\$"),
     titlefontsize=18,
     guidefontsize=18,
     tickfontsize=16,
@@ -47,13 +41,13 @@ p3 = plot(xscale=:log10,
     legend=:bottomright, size=size)
 p4 = plot(xscale=:log10,
     yscale=:log10, xlabel=L"h",
-    ylabel=latexstring("\$||\\rho_h(T) - \\rho(T)||_{L^1(\\Omega)} / ||\\rho(T)||_{L^1(\\Omega)} \$"),
-    title=title,
+    ylabel=latexstring("\$L^1_x\$ relative error at \$t=T\$"),
     titlefontsize=18,
     guidefontsize=18,
     tickfontsize=16,
     legendfontsize=12,
     legend=:bottomright, size=size)
+
 
 colors = cgrad(:viridis)
 
