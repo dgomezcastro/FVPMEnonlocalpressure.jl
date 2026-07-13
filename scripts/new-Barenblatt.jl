@@ -27,7 +27,10 @@ N = ceil(Int64, T / τ) + 1
 
 τstring = sprint(io -> pretty_number(io, τ, backend=Val(:latex)))
 hstring = sprint(io -> pretty_number(io, h, backend=Val(:latex)))
-plottitle = "\$s=$s, m=$m, \\Omega = (-$L,$L), β=$(round(β,digits=3))\$ \n \$h = $hstring, \\tau=$τstring\$"
+plottitle = "\$s=$s, m=$m, \\Omega = (-$L,$L), \\beta=$(round(β,digits=3)), h = $hstring, \\tau=$τstring\$"
+open("figures/$simulation_name.tex", "w") do file
+    write(file, plottitle)
+end
 
 @show h * sum(ρ)
 
@@ -40,21 +43,10 @@ xs = [FVPMEnonlocalpressure.point(i, problem.h, M)[1] for i = 1:M]
 
 iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
 
-Ts_to_plot = [0.5, 7, 20, 100]
+Ts_to_plot = [0.5, 7, 20, 100, 300]
 ks_to_plot = floor.(Int64, Ts_to_plot ./ τ) .+ 1
 
-colors = cgrad(:viridis)
 
-plot(
-    title=latexstring(plottitle),
-    xlabel=L"x",
-    ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})",
-    ylims=(0.0, 1.1),
-    xlims=(-2, 2),
-    top_margin=10mm,
-    legend=:topleft,
-    width=(600, 400))
-plot!(xs, ρ_initial, color=get(colors, 0.95), linewidth=3, linestyle=:dot, label=L"t=0.0")
 
 
 # anim = @animate for n in 1:N
@@ -68,21 +60,53 @@ for n in 1:N
         ys = xs*(1+t)^(-β)
         A = (1+t)^(β)
         # newL = L*(1+t)^(-β)
-        color = get(colors, 0.95 * (1-t / T)^10)
-        plot!(ys, A*ρ, label=latexstring("t=$t"), color=color) #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
+
+
+        plot(
+            xlabel=L"x",
+            ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})",
+            ylims=(0.0, 1.1),
+            xlims=(-2, 2),
+            left_margin=4mm,
+            legend=:topleft,
+            width=(600, 400),
+            titlefontsize=18,
+            guidefontsize=18,
+            tickfontsize=16,
+            legendfontsize=12,)
+        plot!(xs, ρ_initial, color=:grey, linewidth=3, linestyle=:dot, label=L"t=0.0")
+
+        plot!(ys, A*ρ, label=latexstring("t=$t"), color=:blue, linewidth=3,) #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
         # plot!([-newL, -newL], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
         # plot!([newL, newL], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
         # plot!(xs, ρ_initial, linestyle=:dash, label=L"\rho_0(x)")
+        savefig("figures/$simulation_name-n=$n.pdf")
+
     end
 
     ρ = iterate(ρ)
     next!(p)
 end
 t = T
-color = get(colors, 0.0)
 ys = xs*(1+t)^(-β)
 A = (1+t)^(β)
-plot!(ys, A*ρ, label=latexstring("t=$T"), color=color, linewidth=3) #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
+# newL = L*(1+t)^(-β)
+
+plot(
+    xlabel=L"x",
+    ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})",
+    ylims=(0.0, 1.1),
+    xlims=(-2, 2),
+    left_margin=4mm,
+    legend=:topleft,
+    width=(600, 400),
+    titlefontsize=18,
+    guidefontsize=18,
+    tickfontsize=16,
+    legendfontsize=12,)
+plot!(xs, ρ_initial, color=:grey, linewidth=3, linestyle=:dot, label=L"t=0.0")
+
+plot!(ys, A*ρ, label=latexstring("t=$t"), color=:blue, linewidth=3,) #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
 
 savefig("figures/$simulation_name.pdf")
 
