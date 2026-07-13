@@ -64,7 +64,7 @@ for n in 1:N
 
         plot(
             xlabel=L"x",
-            ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})",
+            ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{\beta})",
             ylims=(0.0, 1.1),
             xlims=(-2, 2),
             left_margin=4mm,
