@@ -5,6 +5,7 @@ authors = ["David Gomez-Castro <david@gomezcastro.xyz>"]
 
 [deps]
 ColorSchemes = "35d6a980-a343-548e-a6ea-1d62b119f2f4"
+Contour = "d38c429a-6771-53c6-b99e-75d170b6e991"
 DrWatson = "634d3b9d-ee7a-5ddf-bec9-22491ea816e1"
 FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
@@ -26,6 +27,7 @@ ToeplitzMatrices = "c751599d-da0a-543b-9d20-d0a503d91d24"
 
 [compat]
 ColorSchemes = "3.31.0"
+Contour = "0.6.3"
 DrWatson = "2.19.1"
 FFTW = "1.10.0"
 ForwardDiff = "1.0.1"
