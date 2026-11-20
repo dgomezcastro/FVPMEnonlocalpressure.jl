@@ -12,21 +12,19 @@ t0 = 1.0
 sss = FVPMEnonlocalpressure.PMEnonlocalpressureSSS(s=s, d=2, R=3.0)
 
 h = 2^-2
-N = ceil(Int64, L / h)
+M = 4 * ceil(Int64, L / h)
 
 τ = 0.1 * h^(2 * (1 - s))
 T = 10.0
 N = ceil(Int64, T / τ) + 1
 
-@show h^2 * sum(ρ)
-
 println("Solving")
 p = Progress(N)
 
-M = size(problem.in_Omega, 1)
 xs = [FVPMEnonlocalpressure.point(i, 1, h, M)[1] for i = 1:M]
 ys = xs
 Xs = [FVPMEnonlocalpressure.point(i, j, h, M) for i = 1:M, j = 1:M]
+@show h^2 * sum(sss.(Xs, t0))
 
 simulation_name = "sss"
 plottitle = "Self-similar Solution with h = $h, s = $s, m = $m"
