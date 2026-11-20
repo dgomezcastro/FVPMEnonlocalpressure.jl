@@ -6,7 +6,7 @@ using Base.Threads
 using JLD2
 using DrWatson
 
-function error_1d(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8, iter_abs_tol=1e-10)
+function error_1d(; L, h, τ, s, T, iter_abs_tol=1e-10)
     m = 2.0
 
     is_in_Omega(x) = (-L < x < L)
@@ -14,7 +14,7 @@ function error_1d(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8,
     N = 2^ceil(Int64, log2(L / h))
 
     println("Initializing problem")
-    @time problem = FVPMEnonlocalpressure.initialize_problem1d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega, weights_rtol=weights_rtol, weights_upper_limit=weights_upper_limit)
+    @time problem = FVPMEnonlocalpressure.initialize_problem1d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
 
     println("Initializing ρ")
     t0 = 1.0
@@ -86,7 +86,7 @@ function convergence_data1d(s::Float64)
 
     for (i, h) in enumerate(hs)
 
-        errs[i] = error_1d(L=L, h=h, τ=τ, s=s, T=T, weights_rtol=1e-12, weights_upper_limit=5*10^8, iter_abs_tol=1e-10)
+        errs[i] = error_1d(L=L, h=h, τ=τ, s=s, T=T, iter_abs_tol=1e-10)
 
         @show hs[i], errs[i]
 

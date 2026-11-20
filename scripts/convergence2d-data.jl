@@ -8,7 +8,7 @@ using Base.Threads
 using JLD2
 using DrWatson
 
-function error(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8, iter_abs_tol=1e-10)
+function error(; L, h, τ, s, T, weights_rtol=1e-8, iter_abs_tol=1e-10)
     m = 2.0
 
     is_in_Omega(x) = (-L < x[1] < L && -L < x[2] < L)
@@ -17,7 +17,7 @@ function error(; L, h, τ, s, T, weights_rtol=1e-8, weights_upper_limit=10^8, it
 
     # println("Initializing problem")
     # @time 
-    problem = FVPMEnonlocalpressure.initialize_problem2d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega, weights_rtol=weights_rtol, weights_upper_limit=weights_upper_limit)
+    problem = FVPMEnonlocalpressure.initialize_problem2d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega, weights_rtol=weights_rtol)
 
     # println("Initializing ρ")
     t0 = 1.0
@@ -83,7 +83,7 @@ function convergence_data(s::Float64)
     for (i, h) in enumerate(hs)
         # @show s, h
 
-        errs[i] = error(L=L, h=h, τ=τ, s=s, T=T, weights_rtol=1e-12, weights_upper_limit=5*10^8, iter_abs_tol=1e-10)
+        errs[i] = error(L=L, h=h, τ=τ, s=s, T=T, weights_rtol=1e-12, iter_abs_tol=1e-10)
 
         @show s, hs[i], errs[i]
 

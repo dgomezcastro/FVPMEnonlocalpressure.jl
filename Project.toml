@@ -6,6 +6,7 @@ authors = ["David Gomez-Castro <david@gomezcastro.xyz>"]
 [deps]
 ColorSchemes = "35d6a980-a343-548e-a6ea-1d62b119f2f4"
 Contour = "d38c429a-6771-53c6-b99e-75d170b6e991"
+DiscreteLaplacianPowers = "3ad607c1-daf3-4ba4-ab16-162706a1021f"
 DrWatson = "634d3b9d-ee7a-5ddf-bec9-22491ea816e1"
 FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
@@ -20,14 +21,18 @@ Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 PrettyNumbers = "d1bdb62b-d559-469f-b147-fd8a93502a34"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 ProgressMeter = "92933f4c-e287-5a05-a399-4b506db050ca"
-QuadGK = "1fd47b50-473d-5c70-9696-f719f8f3bcdc"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 ToeplitzMatrices = "c751599d-da0a-543b-9d20-d0a503d91d24"
 
+[sources]
+DiscreteLaplacianPowers = {url = "https://github.com/dgomezcastro/DiscreteLaplacianPowers.jl.git", rev = "v0.1.0"}
+
 [compat]
+julia = "1.11"
 ColorSchemes = "3.31.0"
 Contour = "0.6.3"
+DiscreteLaplacianPowers = "0.1"
 DrWatson = "2.19.1"
 FFTW = "1.10.0"
 ForwardDiff = "1.0.1"
@@ -42,7 +47,6 @@ Plots = "1.40.12"
 PrettyNumbers = "0.2.3"
 Printf = "1.11.0"
 ProgressMeter = "1.10.4"
-QuadGK = "2.11.2"
 SpecialFunctions = "2.5.1"
 Test = "1.11.0"
 ToeplitzMatrices = "0.8.5"

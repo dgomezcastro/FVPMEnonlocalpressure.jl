@@ -1,5 +1,4 @@
 using LinearAlgebra
-using QuadGK, SpecialFunctions
 import NonlinearSolve as NLS
 
 function ξ_fft(ρ::Matrix{T}, problem::PMEnonlocalpressure2d) where {T<:Number}
