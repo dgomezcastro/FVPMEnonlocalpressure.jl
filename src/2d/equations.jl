@@ -63,7 +63,7 @@ function iterate(ρ_prev, problem::PMEnonlocalpressure2d, τ::Number; abs_tol=1e
     u0 = to_vector(ρ_prev, M)
     prob = NLS.NonlinearProblem(f, u0)
     # u_next = NLS.solve(prob, NLS.Broyden(); abstol=abs_tol).u # Solve using a quasi-Newton method
-    u_next = NLS.solve(prob, NLS.SimpleDFSane(); abstol=abs_tol).u # Solve using a quasi-Newton method
+    u_next = NLS.solve(prob, NLS.SimpleDFSane(); abstol=abs_tol).u # Solve using a gradient-free method
 
     # Solver may break non-negativity
     # ρ_next = max.(to_matrix(u_next, M), 0.0)
