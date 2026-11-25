@@ -1,46 +1,56 @@
 import FVPMEnonlocalpressure
 using ProgressMeter
-using Plots, Contour, LaTeXStrings, PrettyNumbers, Printf
+using Plots, LaTeXStrings, PrettyNumbers, Measures
 using LinearAlgebra
 
-is_in_rectangle(x, x0, R1, R2) = (abs(x[1] - x0[1]) < R1 && abs(x[2]-x0[2]) < R2)
+# Ω is the Peloponnese with a hole at Lake Stymfalia: `is_in_peloponnese` is the indicator
+# function of this shape scaled to fit in [-1, 1]² (see peloponnese.jl)
+include("peloponnese.jl")
 
-is_in_Omega(x) = Bool(is_in_rectangle(x, [0, 0], 1, 1) - is_in_rectangle(x, [0, 0], 0.5, 0.5)) ||
-                 is_in_rectangle(x, [1.5, 0.0], 0.5, 0.1) ||
-                 norm(x - [2.5, 0.0]) < 0.5 ||
-                 is_in_rectangle(x, [0.0, -1.5], 0.1, 0.5) ||
-                 norm(x - [0.0, -2.5]) < 0.5
 L = 3.0
+R = 0.9 * L  # Ω fits in [-R, R]²
+is_in_Omega(x) = is_in_peloponnese(x / R)
 h = L*2^-7
 N = ceil(Int64, L / h)
-τ = h
+T = 5.0
+τ = 1 / ceil(1 / h)  # the largest time step τ ≤ h for which the integer times are multiples of τ
+Nt = round(Int64, T / τ)
 
 s = 0.5
 m = 2.0
 
-simulation_name = "complicated-example"
+# Source term: the characteristic function of the ball of radius r_f centred at x_f
+x_f = [0.1, 0.4]
+r_f = 0.6
+f = x -> Float64(norm(x - x_f) < r_f)
 
-τstring = sprint(io -> pretty_number(io, τ, backend=Val(:latex)))
-hstring = sprint(io -> pretty_number(io, h, backend=Val(:latex)))
-plottitle = "\$s=$s, m=$m, h = $hstring, \\tau=$τstring\$"
-open("figures/$simulation_name.tex", "w") do file
-    write(file, plottitle)
-end
-
-ρ0 = x -> (0.5*is_in_rectangle(x, [0, 0], 1, 1) + (norm(x - [2.5, 0.0]) < 0.5) + (norm(x - [0.0, -2.5]) < 0.5) + 0.5)/1.5
+ρ0 = x -> 0.0
 # ρ0 = x -> 1.0
 
+simulation_name = "complicated-example"
 
-β = 1 / (1*(m-1)+2*(1-s))
+# Description of the experiment, for the caption of the figures
+τstring = sprint(io -> pretty_number(io, τ, backend=Val(:latex)))
+hstring = sprint(io -> pretty_number(io, h, backend=Val(:latex)))
+description = """
+Solution of \$\\partial_t \\rho = \\nabla \\cdot ( \\rho^{m-1} \\nabla (-\\Delta)^{-s} \\rho ) + f\$ in \$\\Omega\$ with \$\\rho_0 = 0\$.
+The domain \$\\Omega \\subset (-$R, $R)^2\$ has the shape of the Peloponnese (coastline from Natural Earth) with an elliptical hole at Lake Stymfalia.
+The source \$f = \\chi_B\$ is the characteristic function of the ball \$B\$ of radius \$$r_f\$ centred at \$($(x_f[1]), $(x_f[2]))\$ (dashed line).
+It is incorporated by Strang splitting: each time step consists of half a step of \$\\partial_t \\rho = f\$ (solved exactly), a full step of the scheme without source, and another half step of \$\\partial_t \\rho = f\$.
+Parameters: \$s=$s, m=$m, h = $hstring, \\tau=$τstring\$.
+"""
+open("figures/$simulation_name.tex", "w") do file
+    write(file, description)
+end
+
 problem = FVPMEnonlocalpressure.initialize_problem2d(s=s, m=m, N=N, h=h, is_in_Omega=is_in_Omega)
 ρ = FVPMEnonlocalpressure.initialize_ρ_2d(ρ0=ρ0, problem=problem)
+fs = FVPMEnonlocalpressure.initialize_ρ_2d(ρ0=f, problem=problem)  # f at the points of Ω, zero outside
 
 # bump(x, x0, r) = max(r^2 - norm(x - x0)^2, 0.0) / r^2
 # ρ0(x) = bump(x, [1.0, 0.0], 0.5) + bump(x, [-1.0, 0.0], 0.5)
 
-T = 5.0
-ts = 0.0:τ:(T+τ)
-ρmax = zeros(length(ts))
+ts = τ * (0:Nt)
 
 println("Solving")
 progress = Progress(length(ts))
@@ -49,53 +59,65 @@ M = size(problem.in_Omega, 1)
 xs = [FVPMEnonlocalpressure.point(i, 1, problem.h, M)[1] for i = 1:M]
 ys = xs
 
-iterate(ρ) = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
+# One time step of ∂ₜρ = (equation without source) + f by Strang splitting: half a step of
+# ∂ₜρ = f (solved exactly), a full step of the equation without source, and half a step of ∂ₜρ = f
+function iterate(ρ)
+    ρ = ρ + τ / 2 * fs
+    ρ = FVPMEnonlocalpressure.iterate(ρ, problem, τ; abs_tol=1e-10)
+    return ρ + τ / 2 * fs
+end
 
-ts_to_plot = [0.0, 1.0, 2.0, T]
+ts_to_plot = [2.0, T]
 indexes_to_plot = [argmin(i -> abs(ts[i] - t), eachindex(ts)) for t in ts_to_plot]
+snapshots = Dict{Int64,Matrix{Float64}}()  # ρ at the times to plot
 
-anim = @animate for (i, t) in enumerate(ts)
+for (i, t) in enumerate(ts)
     global ρ
-    # timetitle = @sprintf("\$t= %.3f\$", t)
-    ρmax[i] = maximum(ρ)
-    timetitle = @sprintf("t= %.3f", t)
-    zs = ρ' / ρmax[i]
-
-    z0 = 0.0
-    p = surface(
-        xs, ys, zs;
-        c=:viridis,
-        alpha=0.9,
-        legend=true
-    )
-
-    # Compute contours in (x,y), then draw each contour line at constant z=z0
-    lvls = range(minimum(zs), maximum(zs), length=12)
-    cs = contours(xs, ys, zs', collect(lvls))
-    for cl in Contour.levels(cs)        # explicitly qualify to be safe
-        for ln in lines(cl)
-            xss, yss = coordinates(ln)
-            zss = fill(z0, length(xss))
-            plot3d!(p, xss, yss, zss; color=:black, lw=1.2, label=false)
-        end
-    end
-
-    plot!(p, zlims=(z0, 1.1), camera=(45, 35), xlabel=L"x", ylabel=L"y", zlabel=L"\rho(t,x,y)/\|\rho(t)\|_{L^\infty}", title="$timetitle", xlims=(-2, 4), ylims=(-4, 2), size=(600, 600))
-    display(p)
-
     if i in indexes_to_plot
-        savefig("figures/$simulation_name-t=$(round(t,digits=2)).pdf")
+        snapshots[i] = copy(ρ)
     end
-    ρ = iterate(ρ)
+    if i < length(ts)
+        ρ = iterate(ρ)
+    end
 
     next!(progress)
 end
 
-mp4(anim, "figures/$simulation_name.mp4")
+# The boundary of Ω (the coastline and the lake) and of the support of f
+θs = range(0, 2π, length=200)
+coastline = R * peloponnese_coastline[[1:end; 1], :]
+lake = [R * (stymfalia_centre[k] + stymfalia_semiaxes[k] * g(θ)) for θ in θs, (k, g) in enumerate((cos, sin))]
+support_f = [x_f[k] + r_f * g(θ) for θ in θs, (k, g) in enumerate((cos, sin))]
 
-tmin = τ
-i = findfirst(ts .> tmin)
+# The same colours in all the figures: viridis at (ρ/ρmax)^γ, where ρmax is the maximum over the
+# times to plot. With γ < 1 the small values of ρ are more visible, which shows the front.
+ρmax = maximum(maximum, values(snapshots))
+γ = 0.5
+colour_map = cgrad([get(cgrad(:viridis), v^γ) for v in range(0, 1, length=257)])
 
-plot(ts[ts .> tmin], ρmax[ts .> tmin], xlabel=L"t", label=L"\|\rho(t)\|_{L^\infty}", xscale=:log10, yscale=:log10)
-plot!(ts[ts .> tmin], ρmax[i]/tmin^(-β) * ts[ts .> tmin] .^ (-β), label="Self-similar scaling")
-savefig("figures/$simulation_name-rhomax.pdf")
+# Plots.jl draws the title of the colour bar at a fixed distance from the plot, where it
+# overlaps the tick labels of the colour bar. A thinner colour bar, closer to the plot, avoids it.
+Plots.gr_cbar_offsets[] = (0.005, 0.07)
+Plots.gr_cbar_width[] = 0.02
+
+# Top view of ρ in Ω (white outside of Ω), with the boundary of Ω in black and the boundary
+# of the support of f dashed. The time is not shown: it goes in the name of the file.
+is_to_plot = findall(x -> abs(x) <= L, xs)  # the grid is larger than [-L, L]²
+function snapshot(ρ)
+    zs = [problem.in_Omega[i, j] ? ρ[i, j] : NaN for i in is_to_plot, j in is_to_plot]
+    p = heatmap(xs[is_to_plot], ys[is_to_plot], zs';
+        c=colour_map, clims=(0, ρmax), colorbar_title=L"\rho(t,x,y)",
+        aspect_ratio=:equal, xlims=(-L, L), ylims=(-L, L), xlabel=L"x", ylabel=L"y",
+        guidefontsize=20, tickfontsize=15, colorbar_tickfontsize=15, colorbar_titlefontsize=20,
+        size=(700, 560), left_margin=2mm, right_margin=6mm)
+    plot!(p, coastline[:, 1], coastline[:, 2]; color=:black, lw=1, label=false)
+    plot!(p, lake[:, 1], lake[:, 2]; color=:black, lw=1, label=false)
+    plot!(p, support_f[:, 1], support_f[:, 2]; color=:black, lw=1.5, linestyle=:dash, label=false)
+    return p
+end
+
+for i in indexes_to_plot
+    p = snapshot(snapshots[i])
+    display(p)
+    savefig(p, "figures/$simulation_name-t=$(round(ts[i],digits=2)).pdf")
+end
