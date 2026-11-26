@@ -28,3 +28,5 @@ Manifest.toml
 figures
 
 .DS_Store
+
+.vscode
