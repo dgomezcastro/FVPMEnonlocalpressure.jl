@@ -20,7 +20,7 @@ j0 = argmin(abs.(ys))  # index of y = 0
 ts_to_plot = [0.0, 1.0, 2.0, 5.0]
 ns_to_plot = [argmin(abs.(ts .- t)) for t in ts_to_plot]
 
-fonts = (guidefontsize=20, tickfontsize=15, legendfontsize=16)
+fonts = (guidefontsize=20, tickfontsize=15, legendfontsize=20)
 # Colours of the surface plots: red where ρ₁ > ρ₂, blue where ρ₁ < ρ₂. The value Δ gets the
 # colour of RdBu at sign(Δ)|Δ/a|^γ, with a = max|Δ|. With γ < 1, small values of Δ already
 # get strong colours and are visible (e.g. 1% of the maximum gets 25% of the colour).
@@ -62,7 +62,7 @@ label_offset_3d = Dict(:x => 0.6, :y => 0.6, :z => 1.0)
     n0, n1 = letter === :y ? (namax, namin) : (namin, namax)
     GR.savestate()
     gr_set_font(guidefont(ax), sp,
-        halign=(:left, :hcenter, :right)[sign(ax[:rotation]) + 2],
+        halign=(:left, :hcenter, :right)[sign(ax[:rotation])+2],
         valign=ax[:mirror] ? :bottom : :top,
         rotation=ax[:rotation])
     ag = 0.5(amin + amax)
@@ -104,7 +104,7 @@ function snapshot(n)
     ylims = (0, 1.1 * maximum(ρ2[:, j0]))
     dz = nice_step(zlims[2] - zlims[1]; target=5)
     dy = nice_step(ylims[2])
-    zticks = (ceil(zlims[1] / dz)*dz):dz:zlims[2]
+    zticks = (ceil(zlims[1]/dz)*dz):dz:zlims[2]
     yticks = 0:dy:ylims[2]
     p1 = surface(xs, ys, Δ';
         c=colour_map(zlims, a), colorbar=false,

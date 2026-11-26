@@ -12,19 +12,26 @@ R = 0.9 * L  # Ω fits in [-R, R]²
 is_in_Omega(x) = is_in_peloponnese(x / R)
 h = L*2^-7
 N = ceil(Int64, L / h)
-T = 5.0
-τ = 1 / ceil(1 / h)  # the largest time step τ ≤ h for which the integer times are multiples of τ
+
+# Times to plot (multiples of 0.25). The simulation stops at the last one.
+# At t = 0.5 the waves from the two sources are still separate; at t = 1.25 they have merged
+# and they are closing around the lake. At t = 2 the solution covers almost all of Ω.
+ts_to_plot = [0.5, 1.25]
+T = maximum(ts_to_plot)
+τ = 0.25 / ceil(0.25 / h)  # the largest time step τ ≤ h for which the multiples of 0.25 are multiples of τ
 Nt = round(Int64, T / τ)
 
 s = 0.5
 m = 2.0
 
-# Source term: A_f times the characteristic function of the ball of radius r_f centred at x_f,
-# which is in the eastern peninsula
-x_f = [1.9, 0.4]
+# Source term: A_f times the characteristic function of the union of the balls of radius r_f
+# centred at the points of x_fs. The first ball is in the eastern peninsula. The second one is
+# at the base of the south-western peninsula and it is contained in Ω (its distance to the
+# coast is 0.04; further south the peninsula is too narrow for a ball of this radius).
+x_fs = [[1.9, 0.4], [-1.15, -0.85]]
 r_f = 0.3
 A_f = 200
-f = x -> A_f * (norm(x - x_f) < r_f)
+f = x -> A_f * any(norm(x - x_f) < r_f for x_f in x_fs)
 
 ρ0 = x -> 0.0
 # ρ0 = x -> 1.0
@@ -37,7 +44,7 @@ hstring = sprint(io -> pretty_number(io, h, backend=Val(:latex)))
 description = """
 Solution of \$\\partial_t \\rho = \\nabla \\cdot ( \\rho^{m-1} \\nabla (-\\Delta)^{-s} \\rho ) + f\$ in \$\\Omega\$ with \$\\rho_0 = 0\$.
 The domain \$\\Omega \\subset (-$R, $R)^2\$ has the shape of the Peloponnese (coastline from Natural Earth) with an elliptical hole at Lake Stymfalia.
-The source is \$f = $A_f \\chi_B\$, where \$\\chi_B\$ is the characteristic function of the ball \$B\$ of radius \$$r_f\$ centred at \$($(x_f[1]), $(x_f[2]))\$ (dashed line).
+The source is \$f = $A_f \\chi_B\$, where \$\\chi_B\$ is the characteristic function of the union \$B\$ of the balls of radius \$$r_f\$ centred at $(join(["\$($(x_f[1]), $(x_f[2]))\$" for x_f in x_fs], " and ")) (dashed lines).
 It is incorporated by Strang splitting: each time step consists of half a step of \$\\partial_t \\rho = f\$ (solved exactly), a full step of the scheme without source, and another half step of \$\\partial_t \\rho = f\$.
 Parameters: \$s=$s, m=$m, h = $hstring, \\tau=$τstring\$.
 """
@@ -54,9 +61,6 @@ fs = FVPMEnonlocalpressure.initialize_ρ_2d(ρ0=f, problem=problem)  # f at the 
 
 ts = τ * (0:Nt)
 
-println("Solving")
-progress = Progress(length(ts))
-
 M = size(problem.in_Omega, 1)
 xs = [FVPMEnonlocalpressure.point(i, 1, problem.h, M)[1] for i = 1:M]
 ys = xs
@@ -69,32 +73,17 @@ function iterate(ρ)
     return ρ + τ / 2 * fs
 end
 
-ts_to_plot = [2.0, T]
 indexes_to_plot = [argmin(i -> abs(ts[i] - t), eachindex(ts)) for t in ts_to_plot]
-snapshots = Dict{Int64,Matrix{Float64}}()  # ρ at the times to plot
-
-for (i, t) in enumerate(ts)
-    global ρ
-    if i in indexes_to_plot
-        snapshots[i] = copy(ρ)
-    end
-    if i < length(ts)
-        ρ = iterate(ρ)
-    end
-
-    next!(progress)
-end
 
 # The boundary of Ω (the coastline and the lake) and of the support of f
 θs = range(0, 2π, length=200)
 coastline = R * peloponnese_coastline[[1:end; 1], :]
 lake = [R * (stymfalia_centre[k] + stymfalia_semiaxes[k] * g(θ)) for θ in θs, (k, g) in enumerate((cos, sin))]
-support_f = [x_f[k] + r_f * g(θ) for θ in θs, (k, g) in enumerate((cos, sin))]
+supports_f = [[x_f[k] + r_f * g(θ) for θ in θs, (k, g) in enumerate((cos, sin))] for x_f in x_fs]
 
-# The same colours in all the figures: viridis at (ρ/ρmax)^γ, where ρmax is the maximum over the
-# times to plot. With γ < 1 the small values of ρ are more visible: ρ is much smaller in the
-# wave that spreads from the source than at the source.
-ρmax = maximum(maximum, values(snapshots))
+# The same colours in all the figures: viridis at (ρ/ρmax)^γ, where ρmax is the maximum of ρ
+# over the times to plot (computed after the simulation). With γ < 1 the small values of ρ are
+# more visible: ρ is much smaller in the waves that spread from the sources than at the sources.
 γ = 0.3
 colour_map = cgrad([get(cgrad(:viridis), v^γ) for v in range(0, 1, length=257)])
 
@@ -115,10 +104,29 @@ function snapshot(ρ)
         size=(700, 560), left_margin=2mm, right_margin=6mm)
     plot!(p, coastline[:, 1], coastline[:, 2]; color=:black, lw=1, label=false)
     plot!(p, lake[:, 1], lake[:, 2]; color=:black, lw=1, label=false)
-    plot!(p, support_f[:, 1], support_f[:, 2]; color=:black, lw=1.5, linestyle=:dash, label=false)
+    for support_f in supports_f
+        plot!(p, support_f[:, 1], support_f[:, 2]; color=:black, lw=1.5, linestyle=:dash, label=false)
+    end
     return p
 end
 
+println("Solving")
+progress = Progress(length(ts))
+
+snapshots = Dict{Int64,Matrix{Float64}}()  # ρ at the times to plot
+for (i, t) in enumerate(ts)
+    global ρ
+    if i in indexes_to_plot
+        snapshots[i] = copy(ρ)
+    end
+    if i < length(ts)
+        ρ = iterate(ρ)
+    end
+
+    next!(progress)
+end
+
+ρmax = maximum(maximum, values(snapshots))
 for i in indexes_to_plot
     p = snapshot(snapshots[i])
     display(p)

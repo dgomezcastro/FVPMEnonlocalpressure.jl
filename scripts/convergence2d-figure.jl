@@ -14,7 +14,7 @@ open("figures/$simulation_name.tex", "w") do file
     write(file, title)
 end
 
-size = (600, 600)
+size = (600, 400)
 # p1 = plot(xscale=:log10,
 #     yscale=:log10, xlabel=L"h",
 #     ylabel=latexstring("\$L^1_{x,t}\$ absolute error"),
@@ -87,9 +87,9 @@ for (i, s) in enumerate(ss)
     r_finaltime = rate(L1errs_finaltime)
 
     for (p, e, r) in (# (p1, L1errs_spacetime, r_spacetime),
-                      (p2, L1errs_spacetime_rel_errors, r_spacetime),
-                      # (p3, L1errs_finaltime, r_finaltime),
-                      (p4, L1errs_finaltime_relative, r_finaltime))
+        (p2, L1errs_spacetime_rel_errors, r_spacetime),
+        # (p3, L1errs_finaltime, r_finaltime),
+        (p4, L1errs_finaltime_relative, r_finaltime))
         # Data (solid, markers) and fitted C h^r (dashed) share a single legend entry
         # Fixed number of decimals so that all labels have the same width and the r's align
         label = latexstring(@sprintf("\$s=%.3f,\\; r=%.2f\$", s, r))
@@ -102,46 +102,9 @@ for (i, s) in enumerate(ss)
     end
 
 end
-# Choose the lower y-limit so that the plotted data (including the dashed fits) almost
-# touches the top of the legend box in the bottom-right corner.
-# Legend geometry measured from the GR output for size=(600,600), legendfontsize=16 and
-# these labels: each entry is 0.0432 high (figure units), the box is M+1 entries high and
-# sits 0.0277 above the x-axis, the axes are 0.830 high, and the box starts at about 45.5%
-# of the axis width.
-legend_top = (0.0277 + (M + 1) * 0.0432) / 0.830   # as a fraction of the axis height
-legend_left = 0.455                                 # as a fraction of the axis width
-legend_gap = 0.015                                  # ≈ marker radius, as a fraction of the axis height
+ylims!(p2, 10^-(3.5), 10^(-0.25))
+ylims!(p4, 10^-(3.5), 10^(-0.25))
 
-function fit_ylims!(p)
-    lxlo, lxhi = log10.(xlims(p))
-    lyhi = log10(ylims(p)[2])
-    t = legend_top + legend_gap
-    lylo = Inf    # lower limit required by the legend
-    lymin = Inf   # lowest data point
-    for series in p.series_list
-        x, y = series[:x], series[:y]
-        ok = isfinite.(x) .& isfinite.(y)
-        any(ok) || continue
-        perm = sortperm(x[ok])
-        lx, ly = log10.(x[ok][perm]), log10.(y[ok][perm])
-        lymin = min(lymin, minimum(ly))
-        # The curves are polylines in log-log coordinates: sample them above the legend
-        for ξ in range(lxlo, lxhi, length=1000)
-            (ξ - lxlo) / (lxhi - lxlo) < legend_left - 0.01 && continue
-            (ξ < lx[1] || ξ > lx[end]) && continue
-            k = clamp(searchsortedlast(lx, ξ), 1, length(lx) - 1)
-            η = ly[k] + (ly[k+1] - ly[k]) * (ξ - lx[k]) / (lx[k+1] - lx[k])
-            # Position of η as fraction of the axis must be ≥ t: (η - lylo) / (lyhi - lylo) ≥ t
-            lylo = min(lylo, (η - t * lyhi) / (1 - t))
-        end
-    end
-    lylo = min(lylo, lymin - 0.02 * (lyhi - lymin))  # keep all data visible
-    ylims!(p, 10^lylo, 10^lyhi)
-end
-
-for p in (p2, p4)   # (p1, p2, p3, p4)
-    fit_ylims!(p)
-end
 
 # savefig(p1, "figures/convergence-d=2-abserr-spacetime.pdf")
 savefig(p2, "figures/convergence-d=2-relerr-spacetime.pdf")

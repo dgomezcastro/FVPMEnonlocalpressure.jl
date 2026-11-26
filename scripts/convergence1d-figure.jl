@@ -15,7 +15,7 @@ open("figures/$simulation_name.tex", "w") do file
     write(file, title)
 end
 
-size = (600, 600)
+size = (600, 400)
 # p1 = plot(xscale=:log10,
 #     yscale=:log10, xlabel=L"h",
 #     ylabel=latexstring("\$L^1_{x,t}\$ absolute error"),
@@ -87,9 +87,9 @@ for (i, s) in enumerate(ss)
     r_finaltime = rate(L1errs_finaltime)
 
     for (p, e, r) in (# (p1, L1errs_spacetime, r_spacetime),
-                      (p2, L1errs_spacetime_rel_errors, r_spacetime),
-                      # (p3, L1errs_finaltime, r_finaltime),
-                      (p4, L1errs_finaltime_relative, r_finaltime))
+        (p2, L1errs_spacetime_rel_errors, r_spacetime),
+        # (p3, L1errs_finaltime, r_finaltime),
+        (p4, L1errs_finaltime_relative, r_finaltime))
         # Data (solid, markers) and fitted C h^r (dashed) share a single legend entry
         # Fixed number of decimals so that all labels have the same width and the r's align
         label = latexstring(@sprintf("\$s=%.3f,\\; r=%.2f\$", s, r))
