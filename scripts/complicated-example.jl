@@ -19,10 +19,12 @@ Nt = round(Int64, T / τ)
 s = 0.5
 m = 2.0
 
-# Source term: the characteristic function of the ball of radius r_f centred at x_f
-x_f = [0.1, 0.4]
-r_f = 0.6
-f = x -> Float64(norm(x - x_f) < r_f)
+# Source term: A_f times the characteristic function of the ball of radius r_f centred at x_f,
+# which is in the eastern peninsula
+x_f = [1.9, 0.4]
+r_f = 0.3
+A_f = 200
+f = x -> A_f * (norm(x - x_f) < r_f)
 
 ρ0 = x -> 0.0
 # ρ0 = x -> 1.0
@@ -35,7 +37,7 @@ hstring = sprint(io -> pretty_number(io, h, backend=Val(:latex)))
 description = """
 Solution of \$\\partial_t \\rho = \\nabla \\cdot ( \\rho^{m-1} \\nabla (-\\Delta)^{-s} \\rho ) + f\$ in \$\\Omega\$ with \$\\rho_0 = 0\$.
 The domain \$\\Omega \\subset (-$R, $R)^2\$ has the shape of the Peloponnese (coastline from Natural Earth) with an elliptical hole at Lake Stymfalia.
-The source \$f = \\chi_B\$ is the characteristic function of the ball \$B\$ of radius \$$r_f\$ centred at \$($(x_f[1]), $(x_f[2]))\$ (dashed line).
+The source is \$f = $A_f \\chi_B\$, where \$\\chi_B\$ is the characteristic function of the ball \$B\$ of radius \$$r_f\$ centred at \$($(x_f[1]), $(x_f[2]))\$ (dashed line).
 It is incorporated by Strang splitting: each time step consists of half a step of \$\\partial_t \\rho = f\$ (solved exactly), a full step of the scheme without source, and another half step of \$\\partial_t \\rho = f\$.
 Parameters: \$s=$s, m=$m, h = $hstring, \\tau=$τstring\$.
 """
@@ -90,9 +92,10 @@ lake = [R * (stymfalia_centre[k] + stymfalia_semiaxes[k] * g(θ)) for θ in θs,
 support_f = [x_f[k] + r_f * g(θ) for θ in θs, (k, g) in enumerate((cos, sin))]
 
 # The same colours in all the figures: viridis at (ρ/ρmax)^γ, where ρmax is the maximum over the
-# times to plot. With γ < 1 the small values of ρ are more visible, which shows the front.
+# times to plot. With γ < 1 the small values of ρ are more visible: ρ is much smaller in the
+# wave that spreads from the source than at the source.
 ρmax = maximum(maximum, values(snapshots))
-γ = 0.5
+γ = 0.3
 colour_map = cgrad([get(cgrad(:viridis), v^γ) for v in range(0, 1, length=257)])
 
 # Plots.jl draws the title of the colour bar at a fixed distance from the plot, where it
