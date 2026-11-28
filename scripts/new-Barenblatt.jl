@@ -64,7 +64,7 @@ for n in 1:N
 
         plot(
             xlabel=L"x",
-            ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{\beta})",
+            # ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{\beta})",
             ylims=(0.0, 1.1),
             xlims=(-2, 2),
             left_margin=4mm,
@@ -74,13 +74,27 @@ for n in 1:N
             guidefontsize=18,
             tickfontsize=16,
             legendfontsize=12,)
-        plot!(xs, ρ_initial, color=:grey, linewidth=3, linestyle=:dot, label=L"t=0.0")
+        plot!(
+            xs,
+            ρ_initial,
+            color=:grey,
+            linewidth=3,
+            linestyle=:dot,
+            label=""#L"t=0.0"
+        )
 
-        plot!(ys, A*ρ, label=latexstring("t=$t"), color=:blue, linewidth=3,) #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
+        plot!(
+            ys,
+            A*ρ,
+            color=:blue,
+            linewidth=3,
+            label="",#latexstring("t=$t"),
+            #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
+        )
         # plot!([-newL, -newL], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
         # plot!([newL, newL], [-1.0, 1.0], color=:black, linestyle=:dash, label="")
         # plot!(xs, ρ_initial, linestyle=:dash, label=L"\rho_0(x)")
-        savefig("figures/$simulation_name-n=$n.pdf")
+        savefig("figures/$simulation_name-t=$t.pdf")
 
     end
 
@@ -94,7 +108,7 @@ A = (1+t)^(β)
 
 plot(
     xlabel=L"x",
-    ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})",
+    # ylabel=L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})",
     ylims=(0.0, 1.1),
     xlims=(-2, 2),
     left_margin=4mm,
@@ -104,11 +118,20 @@ plot(
     guidefontsize=18,
     tickfontsize=16,
     legendfontsize=12,)
-plot!(xs, ρ_initial, color=:grey, linewidth=3, linestyle=:dot, label=L"t=0.0")
+plot!(xs, ρ_initial, color=:grey, linewidth=3, linestyle=:dot,
+    label="",#L"t=0.0"
+)
 
-plot!(ys, A*ρ, label=latexstring("t=$t"), color=:blue, linewidth=3,) #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
+plot!(
+    ys,
+    A*ρ,
+    color=:blue,
+    linewidth=3,
+    #L"(1+t)^{\beta} \rho(t,x (1+t)^{-\beta})"
+    label="",#latexstring("t=$t"), 
+)
 
-savefig("figures/$simulation_name.pdf")
+savefig("figures/$simulation_name-t=$t.pdf")
 
 
 # mp4(anim, "figures/$simulation_name.mp4")
